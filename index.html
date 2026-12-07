@@ -1,204 +1,154 @@
 
+
 <!DOCTYPE html>
 <html lang="ro">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Agent X</title>
-
+<title>Agent X 0.4</title>
 <style>
 *{box-sizing:border-box}
-body{
-  margin:0;
-  background:#0b1020;
-  color:#edf2ff;
-  font-family:Arial,sans-serif;
-}
-header{
-  padding:24px 18px;
-  background:#131c32;
-  border-bottom:1px solid #293650;
-}
-h1{
-  margin:0;
-  color:#55d6a5;
-  font-size:30px;
-}
+body{margin:0;background:#0b1020;color:#edf2ff;font-family:Arial,sans-serif}
+header{padding:24px 18px;background:#131c32;border-bottom:1px solid #293650}
+h1{margin:0;color:#55d6a5;font-size:30px}
 header p{color:#aab8d0;margin-bottom:0}
 main{padding:16px;max-width:850px;margin:auto}
-.card{
-  background:#151f35;
-  border:1px solid #293650;
-  border-radius:14px;
-  padding:17px;
-  margin-bottom:15px;
-}
+.card{background:#151f35;border:1px solid #293650;border-radius:14px;padding:17px;margin-bottom:15px}
 h2{font-size:18px;margin-top:0}
-.number{
-  font-size:30px;
-  font-weight:bold;
-  color:#55d6a5;
-}
+h3{font-size:16px}
+.number{font-size:28px;font-weight:bold;color:#55d6a5}
 small,.muted{color:#aab8d0}
-input,textarea{
-  width:100%;
-  padding:12px;
-  border-radius:8px;
-  border:1px solid #40516e;
-  background:#0b1020;
-  color:white;
-  margin:7px 0;
-}
-button{
-  background:#55d6a5;
-  color:#07130f;
-  border:0;
-  padding:12px 16px;
-  border-radius:8px;
-  font-weight:bold;
-  cursor:pointer;
-  margin-top:7px;
-}
+input,textarea,select{width:100%;padding:12px;border-radius:8px;border:1px solid #40516e;background:#0b1020;color:white;margin:7px 0}
+button{background:#55d6a5;color:#07130f;border:0;padding:12px 16px;border-radius:8px;font-weight:bold;cursor:pointer;margin-top:7px}
 button.secondary{background:#293650;color:white}
-.item{
-  padding:10px 0;
-  border-bottom:1px solid #293650;
-  overflow-wrap:anywhere;
-}
-footer{
-  text-align:center;
-  color:#71819d;
-  padding:20px;
-  font-size:12px;
-}
+.item{padding:10px 0;border-bottom:1px solid #293650;overflow-wrap:anywhere}
+.result{background:#0b1020;border:1px solid #40516e;border-radius:8px;padding:12px;margin-top:10px;line-height:1.6}
+footer{text-align:center;color:#71819d;padding:20px;font-size:12px}
 </style>
 </head>
-
 <body>
 
 <header>
-  <h1>AGENT X</h1>
-  <p>Asistentul nostru pentru dezvoltarea afacerilor</p>
+<h1>AGENT X</h1>
+<p>Asistent pentru dezvoltarea afacerilor</p>
 </header>
 
 <main>
 
+<div class="card">
+<h2>🚀 AGENT X 0.4</h2>
+<p><span style="color:#55d6a5">● Activ</span></p>
+<p class="muted">Business Intelligence – analiză și planificare</p>
+<div class="number">1.000.000 €</div>
+<p class="muted">Obiectiv financiar pe termen lung</p>
+</div>
+
+<!-- BUSINESS INTELLIGENCE -->
+<div class="card">
+<h2>💼 BUSINESS INTELLIGENCE</h2>
+<p class="muted">Analizează o oportunitate de afaceri.</p>
+
+<input id="businessName" placeholder="Numele afacerii sau ideii">
+
+<textarea id="businessDescription" rows="3"
+placeholder="Descrie ideea de afacere..."></textarea>
+
+<input id="businessInvestment" type="number" min="0"
+placeholder="Investiție necesară (€)">
+
+<input id="businessRevenue" type="number" min="0"
+placeholder="Venit lunar estimat (€)">
+
+<input id="businessCosts" type="number" min="0"
+placeholder="Cheltuieli lunare estimate (€)">
+
+<select id="businessRisk">
+<option value="Mic">Risc mic</option>
+<option value="Mediu" selected>Risc mediu</option>
+<option value="Ridicat">Risc ridicat</option>
+</select>
+
+<button onclick="analyzeBusiness()">Analizează oportunitatea</button>
+
+<div id="businessResult" class="result">
+Rezultatele analizei vor apărea aici.
+</div>
+
+<h3>Istoric analize</h3>
+<div id="businessHistory"></div>
+</div>
+
 <!-- FINANCE -->
 <div class="card">
-  <h2>💶 FINANCE 1.0</h2>
-  <p class="muted">Evidența financiară Agent X</p>
+<h2>💶 FINANCE 1.0</h2>
 
-  <div class="item">
-    Venituri totale:
-    <strong id="financeIncome">0,00 €</strong>
-  </div>
+<div class="item">Venituri totale: <strong id="financeIncome">0,00 €</strong></div>
+<div class="item">Cheltuieli totale: <strong id="financeExpenses">0,00 €</strong></div>
+<div class="item">Profit / Pierdere: <strong id="financeProfit">0,00 €</strong></div>
 
-  <div class="item">
-    Cheltuieli totale:
-    <strong id="financeExpenses">0,00 €</strong>
-  </div>
+<input id="financeDescription" placeholder="Descriere venit sau cheltuială">
+<input id="financeAmount" type="number" min="0.01" step="0.01" placeholder="Suma în euro">
 
-  <div class="item">
-    Profit / Pierdere:
-    <strong id="financeProfit">0,00 €</strong>
-  </div>
+<button onclick="addTransaction('income')">Adaugă venit</button>
+<button class="secondary" onclick="addTransaction('expense')">Adaugă cheltuială</button>
 
-  <input id="financeDescription" type="text"
-    placeholder="Descriere: lucrare sau serviciu">
-
-  <input id="financeAmount" type="number"
-    min="0.01" step="0.01" placeholder="Suma în euro">
-
-  <button onclick="addTransaction('income')">
-    Adaugă venit
-  </button>
-
-  <button class="secondary" onclick="addTransaction('expense')">
-    Adaugă cheltuială
-  </button>
-
-  <h3>Istoric financiar</h3>
-  <div id="financeHistory"></div>
+<h3>Istoric financiar</h3>
+<div id="financeHistory"></div>
 </div>
 
-<!-- OBIECTIV -->
+<!-- CAPITAL -->
 <div class="card">
-  <h2>Obiectiv financiar</h2>
-  <div class="number">1.000.000 €</div>
-  <p class="muted">Ținta pe termen lung</p>
-
-  <label>Capital obținut (€)</label>
-  <input id="capital" type="number" min="0" value="0">
-
-  <button onclick="saveCapital()">Salvează progresul</button>
-  <p id="progress">Progres: 0%</p>
-</div>
-
-<!-- PANOU -->
-<div class="card">
-  <h2>Panoul Agent X</h2>
-  <p><span style="color:#55d6a5">●</span> Interfață activă</p>
-  <p class="muted">Versiunea 0.3 – Finance 1.0 integrat</p>
-  <p>
-    Agentul poate organiza sarcini și solicita răspunsuri
-    de la serviciul AI configurat. Nu execută tranzacții
-    și nu generează venit automat.
-  </p>
+<h2>🎯 Obiectiv financiar</h2>
+<label>Capital obținut (€)</label>
+<input id="capital" type="number" min="0">
+<button onclick="saveCapital()">Salvează progresul</button>
+<p id="progress">Progres: 0%</p>
 </div>
 
 <!-- KRAKEN -->
 <div class="card">
-  <h2>💰 AGENT X – Portofoliu Kraken</h2>
-
-  <p id="krakenStatus">● Neconectat</p>
-  <div class="number" id="krakenCapital">--</div>
-
-  <p class="muted">Valoarea estimată a activelor în EUR</p>
-
-  <button onclick="checkKraken()">Verifică soldul</button>
-  <div id="krakenDetails"></div>
+<h2>₿ Portofoliu Kraken</h2>
+<p id="krakenStatus">● Neconectat</p>
+<div class="number" id="krakenCapital">--</div>
+<p class="muted">Valoarea estimată a activelor în EUR</p>
+<button onclick="checkKraken()">Verifică soldul</button>
+<div id="krakenDetails"></div>
 </div>
 
 <!-- DEPARTAMENTE -->
 <div class="card">
-  <h2>Departamente</h2>
-  <div class="item">📊 Finance – Buget și venituri</div>
-  <div class="item">💼 Business – Idei și afaceri</div>
-  <div class="item">🔎 Research – Cercetare de piață</div>
-  <div class="item">📢 Marketing – Promovare</div>
-  <div class="item">🧠 Strategy – Planificare</div>
-  <div class="item">⚙️ Evolution – Îmbunătățire controlată</div>
+<h2>Departamente</h2>
+<div class="item">📊 Finance – Buget și venituri</div>
+<div class="item">💼 Business – Oportunități de afaceri</div>
+<div class="item">🔎 Research – Cercetare de piață</div>
+<div class="item">📢 Marketing – Promovare</div>
+<div class="item">🧠 Strategy – Strategie</div>
+<div class="item">⚙️ Evolution – Îmbunătățire controlată</div>
 </div>
 
-<!-- COMENZI -->
+<!-- TASKS -->
 <div class="card">
-  <h2>Comenzi pentru Agent X</h2>
-
-  <textarea id="task" rows="3"
-    placeholder="Scrie ce vrei să cerceteze sau să planifice Agent X..."></textarea>
-
-  <button onclick="addTask()">Trimite către Agent X</button>
-  <div id="tasks"></div>
+<h2>📋 Comenzi pentru Agent X</h2>
+<textarea id="task" rows="3" placeholder="Scrie o comandă pentru Agent X..."></textarea>
+<button onclick="addTask()">Trimite către Agent X</button>
+<div id="tasks"></div>
 </div>
 
-<!-- JURNAL -->
+<!-- LOGS -->
 <div class="card">
-  <h2>Jurnal de activitate</h2>
-  <div id="logs"></div>
+<h2>📜 Jurnal de activitate</h2>
+<div id="logs"></div>
 </div>
 
 </main>
 
-<footer>AGENT X © 2026 | Control și transparență</footer>
+<footer>AGENT X © 2026 | Versiunea 0.4</footer>
 
 <script>
 
-// DATE LOCALE
 const get = (key, fallback) => {
   try {
-    return JSON.parse(
-      localStorage.getItem(key) || JSON.stringify(fallback)
-    );
+    return JSON.parse(localStorage.getItem(key) || JSON.stringify(fallback));
   } catch {
     return fallback;
   }
@@ -208,76 +158,147 @@ let tasks = get("ax_tasks", []);
 let logs = get("ax_logs", []);
 let capital = get("ax_capital", 0);
 let transactions = get("ax_finance", []);
+let businessHistory = get("ax_business", []);
 
-// JURNAL
+function save(key, value) {
+  localStorage.setItem(key, JSON.stringify(value));
+}
+
+function escapeText(value) {
+  return String(value).replace(/[&<>"']/g, c => ({
+    "&":"&amp;",
+    "<":"&lt;",
+    ">":"&gt;",
+    '"':"&quot;",
+    "'":"&#39;"
+  }[c]));
+}
+
 function log(message) {
-  logs.unshift(
-    new Date().toLocaleString("ro-RO") + " – " + message
-  );
-
+  logs.unshift(new Date().toLocaleString("ro-RO") + " – " + message);
   logs = logs.slice(0, 30);
-
-  localStorage.setItem("ax_logs", JSON.stringify(logs));
+  save("ax_logs", logs);
   render();
 }
 
-// PROGRES FINANCIAR
-function saveCapital() {
-  capital = Math.max(
-    0,
-    Number(document.getElementById("capital").value) || 0
-  );
+// BUSINESS INTELLIGENCE
+function analyzeBusiness() {
+  const name = document.getElementById("businessName").value.trim();
+  const description = document.getElementById("businessDescription").value.trim();
+  const investment = Number(document.getElementById("businessInvestment").value);
+  const revenue = Number(document.getElementById("businessRevenue").value);
+  const costs = Number(document.getElementById("businessCosts").value);
+  const risk = document.getElementById("businessRisk").value;
 
-  localStorage.setItem("ax_capital", JSON.stringify(capital));
+  if (!name || !Number.isFinite(investment) ||
+      !Number.isFinite(revenue) || !Number.isFinite(costs) ||
+      investment < 0 || revenue < 0 || costs < 0) {
+    alert("Completează numele și toate valorile cu sume valide.");
+    return;
+  }
 
-  updateProgress();
-  log("Progres financiar actualizat.");
+  const profit = revenue - costs;
+  const margin = revenue > 0 ? profit / revenue * 100 : 0;
+  const recovery = profit > 0 ? investment / profit : null;
+
+  const result = {
+    name,
+    description,
+    investment,
+    revenue,
+    costs,
+    profit,
+    margin,
+    recovery,
+    risk,
+    date: new Date().toLocaleDateString("ro-RO")
+  };
+
+  businessHistory.unshift(result);
+  businessHistory = businessHistory.slice(0, 30);
+  save("ax_business", businessHistory);
+
+  document.getElementById("businessResult").innerHTML = `
+    <strong>${escapeText(name)}</strong>
+    <p>Profit lunar estimat: <strong>${profit.toFixed(2)} €</strong></p>
+    <p>Marjă estimată: ${margin.toFixed(2)}%</p>
+    <p>Investiție: ${investment.toFixed(2)} €</p>
+    <p>Risc declarat: ${escapeText(risk)}</p>
+    <p>Recuperarea investiției: ${
+      recovery === null ? "Nu poate fi estimată fără profit pozitiv" :
+      recovery.toFixed(1) + " luni"
+    }</p>
+    <p><strong>Evaluare preliminară:</strong> ${
+      profit > 0 ? "Profit lunar estimat pozitiv." :
+      profit === 0 ? "Pragul de rentabilitate este zero." :
+      "Cheltuielile depășesc veniturile estimate."
+    }</p>
+    <small>Estimare introdusă de utilizator, nu profit garantat sau analiză de piață verificată.</small>
+  `;
+
+  log("Oportunitate analizată: " + name);
+  renderBusinessHistory();
 }
 
-function updateProgress() {
-  document.getElementById("progress").textContent =
-    "Progres: " +
-    Math.min(100, capital / 1000000 * 100).toFixed(4) +
-    "%";
+function renderBusinessHistory() {
+  document.getElementById("businessHistory").innerHTML =
+    businessHistory.map((b, i) => `
+      <div class="item">
+        <strong>${escapeText(b.name)}</strong><br>
+        ${escapeText(b.date)} |
+        Profit estimat: ${Number(b.profit).toFixed(2)} € / lună
+        <br>
+        <button class="secondary" onclick="showBusiness(${i})">Vezi analiza</button>
+      </div>
+    `).join("");
 }
 
-// FINANCE 1.0
+function showBusiness(i) {
+  const b = businessHistory[i];
+  if (!b) return;
+
+  document.getElementById("businessName").value = b.name;
+  document.getElementById("businessDescription").value = b.description || "";
+  document.getElementById("businessInvestment").value = b.investment;
+  document.getElementById("businessRevenue").value = b.revenue;
+  document.getElementById("businessCosts").value = b.costs;
+  document.getElementById("businessRisk").value = b.risk;
+
+  document.getElementById("businessResult").innerHTML = `
+    <strong>${escapeText(b.name)}</strong>
+    <p>Profit lunar estimat: ${Number(b.profit).toFixed(2)} €</p>
+    <p>Marjă: ${Number(b.margin).toFixed(2)}%</p>
+    <p>Investiție: ${Number(b.investment).toFixed(2)} €</p>
+    <p>Risc declarat: ${escapeText(b.risk)}</p>
+    <p>Recuperare estimată: ${
+      b.recovery === null ? "Nedeterminată" : Number(b.recovery).toFixed(1) + " luni"
+    }</p>
+    <small>Estimare orientativă, bazată pe valorile introduse.</small>
+  `;
+}
+
+// FINANCE
 function addTransaction(type) {
-  const description =
-    document.getElementById("financeDescription").value.trim();
+  const description = document.getElementById("financeDescription").value.trim();
+  const amount = Number(document.getElementById("financeAmount").value);
 
-  const amount =
-    Number(document.getElementById("financeAmount").value);
-
-  if (
-    !description ||
-    !Number.isFinite(amount) ||
-    amount <= 0
-  ) {
+  if (!description || !Number.isFinite(amount) || amount <= 0) {
     alert("Introdu descrierea și o sumă validă.");
     return;
   }
 
   transactions.unshift({
-    type: type,
-    description: description,
-    amount: amount,
+    type,
+    description,
+    amount,
     date: new Date().toLocaleDateString("ro-RO")
   });
 
-  localStorage.setItem(
-    "ax_finance",
-    JSON.stringify(transactions)
-  );
-
+  save("ax_finance", transactions);
   document.getElementById("financeDescription").value = "";
   document.getElementById("financeAmount").value = "";
 
-  log(
-    type === "income"
-      ? "Venit înregistrat."
-      : "Cheltuială înregistrată."
-  );
+  log(type === "income" ? "Venit înregistrat." : "Cheltuială înregistrată.");
 }
 
 function renderFinance() {
@@ -289,53 +310,51 @@ function renderFinance() {
     .filter(t => t.type === "expense")
     .reduce((sum, t) => sum + Number(t.amount), 0);
 
-  document.getElementById("financeIncome").textContent =
-    income.toFixed(2) + " €";
-
-  document.getElementById("financeExpenses").textContent =
-    expenses.toFixed(2) + " €";
-
-  document.getElementById("financeProfit").textContent =
-    (income - expenses).toFixed(2) + " €";
+  document.getElementById("financeIncome").textContent = income.toFixed(2) + " €";
+  document.getElementById("financeExpenses").textContent = expenses.toFixed(2) + " €";
+  document.getElementById("financeProfit").textContent = (income - expenses).toFixed(2) + " €";
 
   document.getElementById("financeHistory").innerHTML =
     transactions.map(t => `
       <div class="item">
-        ${escapeText(t.date)} –
-        ${escapeText(t.description)}:
+        ${escapeText(t.date)} – ${escapeText(t.description)}:
         ${t.type === "income" ? "+" : "-"}${Number(t.amount).toFixed(2)} €
       </div>
     `).join("");
 }
 
-// SARCINI ȘI AI
+// CAPITAL
+function saveCapital() {
+  capital = Math.max(0, Number(document.getElementById("capital").value) || 0);
+  save("ax_capital", capital);
+  updateProgress();
+  log("Progres financiar actualizat.");
+}
+
+function updateProgress() {
+  document.getElementById("progress").textContent =
+    "Progres: " + Math.min(100, capital / 1000000 * 100).toFixed(4) + "%";
+}
+
+// TASKS + AI
 async function addTask() {
   const input = document.getElementById("task");
   const value = input.value.trim();
 
   if (!value) return;
 
-  tasks.unshift({
-    text: value,
-    done: false
-  });
-
-  localStorage.setItem("ax_tasks", JSON.stringify(tasks));
-
+  tasks.unshift({text:value, done:false});
+  save("ax_tasks", tasks);
   input.value = "";
 
-  log("Tu: " + value);
+  log("Comandă trimisă: " + value);
   log("Agent X analizează...");
 
   try {
     const response = await fetch("/api/chat", {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify({
-        message: value
-      })
+      headers: {"Content-Type":"application/json"},
+      body: JSON.stringify({message:value})
     });
 
     const data = await response.json();
@@ -364,10 +383,7 @@ async function checkKraken() {
   details.textContent = "";
 
   try {
-    const response = await fetch("/api/kraken", {
-      method: "POST"
-    });
-
+    const response = await fetch("/api/kraken", {method:"POST"});
     const data = await response.json();
 
     if (!response.ok || !data.connected) {
@@ -375,30 +391,26 @@ async function checkKraken() {
     }
 
     status.textContent = "● Conectat la Kraken";
-
-    capitalElement.textContent =
-      Number(data.totalEUR).toFixed(2) + " €";
+    capitalElement.textContent = Number(data.totalEUR).toFixed(2) + " €";
 
     details.innerHTML = (data.assets || []).map(asset => `
       <div class="item">
         <strong>${escapeText(asset.asset)}</strong>:
         ${escapeText(String(asset.amount))}
         <br>
-        <small>
-          ${
-            asset.valueEUR === null || asset.valueEUR === undefined
-              ? "Preț EUR indisponibil"
-              : Number(asset.valueEUR).toFixed(2) + " €"
-          }
-        </small>
+        <small>${
+          asset.valueEUR === null || asset.valueEUR === undefined
+            ? "Preț EUR indisponibil"
+            : Number(asset.valueEUR).toFixed(2) + " €"
+        }</small>
       </div>
     `).join("");
 
     if (data.pricedAssets < (data.assets || []).length) {
-      log("Atenție: unele active nu au preț EUR disponibil.");
+      log("Unele active nu au preț EUR disponibil.");
     }
 
-    log("Agent X a actualizat portofoliul Kraken în EUR.");
+    log("Portofoliul Kraken a fost actualizat.");
 
   } catch (error) {
     status.textContent = "● Eroare Kraken";
@@ -407,28 +419,14 @@ async function checkKraken() {
   }
 }
 
-// FINALIZARE SARCINI
+// SARCINI
 function finishTask(i) {
   tasks[i].done = !tasks[i].done;
-
-  localStorage.setItem("ax_tasks", JSON.stringify(tasks));
-
+  save("ax_tasks", tasks);
   log("Starea unei sarcini a fost schimbată.");
-  render();
 }
 
-// PROTEJARE TEXT
-function escapeText(s) {
-  return String(s).replace(/[&<>"']/g, c => ({
-    "&": "&amp;",
-    "<": "&lt;",
-    ">": "&gt;",
-    '"': "&quot;",
-    "'": "&#39;"
-  }[c]));
-}
-
-// ACTUALIZARE INTERFAȚĂ
+// INTERFAȚĂ
 function render() {
   document.getElementById("tasks").innerHTML =
     tasks.map((t, i) => `
@@ -441,20 +439,17 @@ function render() {
     `).join("");
 
   document.getElementById("logs").innerHTML =
-    logs.map(x => `
-      <div class="item">${escapeText(x)}</div>
-    `).join("");
+    logs.map(x => `<div class="item">${escapeText(x)}</div>`).join("");
 
   renderFinance();
+  renderBusinessHistory();
 }
 
 // PORNIRE
 document.getElementById("capital").value = capital;
-
 updateProgress();
 render();
 
 </script>
-
 </body>
 </html>
