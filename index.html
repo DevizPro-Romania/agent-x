@@ -1,0 +1,124 @@
+
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agent X</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0b1020;color:#edf2ff;font-family:Arial,sans-serif}
+header{padding:24px 18px;background:#131c32;border-bottom:1px solid #293650}
+h1{margin:0;color:#55d6a5;font-size:30px}
+header p{color:#aab8d0;margin-bottom:0}
+main{padding:16px;max-width:850px;margin:auto}
+.card{background:#151f35;border:1px solid #293650;border-radius:14px;padding:17px;margin-bottom:15px}
+h2{font-size:18px;margin-top:0}
+.number{font-size:30px;font-weight:bold;color:#55d6a5}
+small,.muted{color:#aab8d0}
+input,textarea{width:100%;padding:12px;border-radius:8px;border:1px solid #40516e;background:#0b1020;color:white;margin:7px 0}
+button{background:#55d6a5;color:#07130f;border:0;padding:12px 16px;border-radius:8px;font-weight:bold;cursor:pointer;margin-top:7px}
+button.secondary{background:#293650;color:white}
+.item{padding:10px 0;border-bottom:1px solid #293650}
+footer{text-align:center;color:#71819d;padding:20px;font-size:12px}
+</style>
+</head>
+<body>
+<header>
+<h1>AGENT X</h1>
+<p>Asistentul nostru pentru dezvoltarea afacerilor</p>
+</header>
+<main>
+<div class="card">
+<h2>Obiectiv financiar</h2>
+<div class="number">1.000.000 €</div>
+<p class="muted">Ținta pe termen lung</p>
+<label>Capital obținut (€)</label>
+<input id="capital" type="number" min="0" value="0">
+<button onclick="saveCapital()">Salvează progresul</button>
+<p id="progress">Progres: 0%</p>
+</div>
+
+<div class="card">
+<h2>Panoul Agent X</h2>
+<p><span style="color:#55d6a5">●</span> Interfață activă</p>
+<p class="muted">Versiunea 0.1 – modul de lucru demonstrativ</p>
+<p>Agentul nu execută încă acțiuni externe și nu generează venit automat.</p>
+</div>
+
+<div class="card">
+<h2>Departamente</h2>
+<div class="item">📊 Finance – Buget și venituri</div>
+<div class="item">💼 Business – Idei și afaceri</div>
+<div class="item">🔎 Research – Cercetare de piață</div>
+<div class="item">📢 Marketing – Promovare</div>
+<div class="item">🧠 Strategy – Planificare</div>
+<div class="item">⚙️ Evolution – Îmbunătățire controlată</div>
+</div>
+
+<div class="card">
+<h2>Comenzi pentru Agent X</h2>
+<textarea id="task" rows="3" placeholder="Scrie ce vrei să cerceteze sau să planifice Agent X..."></textarea>
+<button onclick="addTask()">Adaugă sarcină</button>
+<div id="tasks"></div>
+</div>
+
+<div class="card">
+<h2>Jurnal de activitate</h2>
+<div id="logs"></div>
+</div>
+</main>
+<footer>AGENT X © 2026 | Control și transparență</footer>
+
+<script>
+const get=(k,d)=>JSON.parse(localStorage.getItem(k)||JSON.stringify(d));
+let tasks=get("ax_tasks",[]);
+let logs=get("ax_logs",[]);
+let capital=get("ax_capital",0);
+
+function log(message){
+logs.unshift(new Date().toLocaleString("ro-RO")+" – "+message);
+logs=logs.slice(0,30);
+localStorage.setItem("ax_logs",JSON.stringify(logs));
+render();
+}
+function saveCapital(){
+capital=Math.max(0,Number(document.getElementById("capital").value)||0);
+localStorage.setItem("ax_capital",JSON.stringify(capital));
+updateProgress();
+log("Progres financiar actualizat.");
+}
+function updateProgress(){
+document.getElementById("progress").textContent=
+"Progres: "+Math.min(100,capital/10000).toFixed(2)+"%";
+}
+function addTask(){
+let value=document.getElementById("task").value.trim();
+if(!value)return;
+tasks.unshift({text:value,done:false});
+localStorage.setItem("ax_tasks",JSON.stringify(tasks));
+document.getElementById("task").value="";
+log("Sarcină nouă adăugată.");
+}
+function finishTask(i){
+tasks[i].done=!tasks[i].done;
+localStorage.setItem("ax_tasks",JSON.stringify(tasks));
+log("Starea unei sarcini a fost schimbată.");
+}
+function render(){
+document.getElementById("tasks").innerHTML=tasks.map((t,i)=>
+`<div class="item">${t.done?"✅":"📝"} ${escapeText(t.text)}
+<button class="secondary" onclick="finishTask(${i})">${t.done?"Redeschide":"Finalizează"}</button></div>`
+).join("");
+document.getElementById("logs").innerHTML=logs.map(x=>
+`<div class="item">${escapeText(x)}</div>`).join("");
+}
+function escapeText(s){
+return s.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+document.getElementById("capital").value=capital;
+updateProgress();
+render();
+</script>
+</body>
+</html>
