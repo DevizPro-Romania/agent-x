@@ -19,7 +19,7 @@ small,.muted{color:#aab8d0}
 input,textarea{width:100%;padding:12px;border-radius:8px;border:1px solid #40516e;background:#0b1020;color:white;margin:7px 0}
 button{background:#55d6a5;color:#07130f;border:0;padding:12px 16px;border-radius:8px;font-weight:bold;cursor:pointer;margin-top:7px}
 button.secondary{background:#293650;color:white}
-.item{padding:10px 0;border-bottom:1px solid #293650}
+.item{padding:10px 0;border-bottom:1px solid #293650;overflow-wrap:anywhere}
 footer{text-align:center;color:#71819d;padding:20px;font-size:12px}
 </style>
 </head>
@@ -28,6 +28,7 @@ footer{text-align:center;color:#71819d;padding:20px;font-size:12px}
 <h1>AGENT X</h1>
 <p>Asistentul nostru pentru dezvoltarea afacerilor</p>
 </header>
+
 <main>
 <div class="card">
 <h2>Obiectiv financiar</h2>
@@ -42,25 +43,21 @@ footer{text-align:center;color:#71819d;padding:20px;font-size:12px}
 <div class="card">
 <h2>Panoul Agent X</h2>
 <p><span style="color:#55d6a5">●</span> Interfață activă</p>
-<p class="muted">Versiunea 0.1 – modul de lucru demonstrativ</p>
-<p>Agentul nu execută încă acțiuni externe și nu generează venit automat.</p>
-</div>
-
-
+<p class="muted">Versiunea 0.2 – asistent cu funcții conectate</p>
+<p>Agentul poate organiza sarcini și solicita răspunsuri de la serviciul AI configurat. Nu execută tranzacții și nu generează venit automat.</p>
 </div>
 
 <div class="card">
 <h2>💰 AGENT X – Portofoliu Kraken</h2>
 <p id="krakenStatus">● Neconectat</p>
 <div class="number" id="krakenCapital">--</div>
-<p class="muted">Soldul contului Kraken</p>
+<p class="muted">Valoarea estimată a activelor în EUR</p>
 <button onclick="checkKraken()">Verifică soldul</button>
 <div id="krakenDetails"></div>
 </div>
 
 <div class="card">
 <h2>Departamente</h2>
-
 <div class="item">📊 Finance – Buget și venituri</div>
 <div class="item">💼 Business – Idei și afaceri</div>
 <div class="item">🔎 Research – Cercetare de piață</div>
@@ -72,7 +69,7 @@ footer{text-align:center;color:#71819d;padding:20px;font-size:12px}
 <div class="card">
 <h2>Comenzi pentru Agent X</h2>
 <textarea id="task" rows="3" placeholder="Scrie ce vrei să cerceteze sau să planifice Agent X..."></textarea>
-<button onclick="addTask()">Adaugă sarcină</button>
+<button onclick="addTask()">Trimite către Agent X</button>
 <div id="tasks"></div>
 </div>
 
@@ -81,30 +78,41 @@ footer{text-align:center;color:#71819d;padding:20px;font-size:12px}
 <div id="logs"></div>
 </div>
 </main>
+
 <footer>AGENT X © 2026 | Control și transparență</footer>
 
 <script>
-const get=(k,d)=>JSON.parse(localStorage.getItem(k)||JSON.stringify(d));
-let tasks=get("ax_tasks",[]);
-let logs=get("ax_logs",[]);
-let capital=get("ax_capital",0);
+const get = (k,d) => {
+  try {
+    return JSON.parse(localStorage.getItem(k) || JSON.stringify(d));
+  } catch {
+    return d;
+  }
+};
+
+let tasks = get("ax_tasks",[]);
+let logs = get("ax_logs",[]);
+let capital = get("ax_capital",0);
 
 function log(message){
-logs.unshift(new Date().toLocaleString("ro-RO")+" – "+message);
-logs=logs.slice(0,30);
-localStorage.setItem("ax_logs",JSON.stringify(logs));
-render();
+  logs.unshift(new Date().toLocaleString("ro-RO")+" – "+message);
+  logs = logs.slice(0,30);
+  localStorage.setItem("ax_logs",JSON.stringify(logs));
+  render();
 }
+
 function saveCapital(){
-capital=Math.max(0,Number(document.getElementById("capital").value)||0);
-localStorage.setItem("ax_capital",JSON.stringify(capital));
-updateProgress();
-log("Progres financiar actualizat.");
+  capital = Math.max(0,Number(document.getElementById("capital").value)||0);
+  localStorage.setItem("ax_capital",JSON.stringify(capital));
+  updateProgress();
+  log("Progres financiar actualizat.");
 }
+
 function updateProgress(){
-document.getElementById("progress").textContent=
-"Progres: "+Math.min(100,capital/10000).toFixed(2)+"%";
+  document.getElementById("progress").textContent =
+    "Progres: "+Math.min(100,capital/10000).toFixed(2)+"%";
 }
+
 async function addTask(){
   const input = document.getElementById("task");
   const value = input.value.trim();
@@ -113,85 +121,116 @@ async function addTask(){
 
   tasks.unshift({text:value,done:false});
   localStorage.setItem("ax_tasks",JSON.stringify(tasks));
-  input.value = "";
-  log("Tu: " + value);
-  render();
 
+  input.value = "";
+  log("Tu: "+value);
   log("Agent X analizează...");
 
   try {
-    const response = await fetch("/api/chat", {
-      method: "POST",
-      headers: {"Content-Type":"application/json"},
-      body: JSON.stringify({message:value})
+    const response = await fetch("/api/chat",{
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({message:value})
     });
 
     const data = await response.json();
 
-    if(!response.ok) {
+    if(!response.ok){
       throw new Error(data.error || "Eroare AI");
     }
 
-    log("Agent X: " + data.reply);
+    log("Agent X: "+data.reply);
+
   } catch(error) {
-    log("Conectare eșuată: " + error.message);
+    log("Conectare AI eșuată: "+error.message);
   }
 
   render();
 }
 
-async function checkKraken() {
+async function checkKraken(){
   const status = document.getElementById("krakenStatus");
-  const capital = document.getElementById("krakenCapital");
+  const capitalElement = document.getElementById("krakenCapital");
   const details = document.getElementById("krakenDetails");
 
   status.textContent = "● Se verifică...";
-  capital.textContent = "--";
+  capitalElement.textContent = "--";
+  details.textContent = "";
 
   try {
-    const response = await fetch("/api/kraken", {
-      method: "POST"
+    const response = await fetch("/api/kraken",{
+      method:"POST"
     });
 
     const data = await response.json();
 
-    if (!response.ok || !data.connected) {
+    if(!response.ok || !data.connected){
       throw new Error(data.error || "Conectare eșuată");
     }
 
     status.textContent = "● Conectat la Kraken";
-    capital.textContent = "Citire reușită";
+    capitalElement.textContent =
+      Number(data.totalEUR).toFixed(2)+" €";
 
-    details.innerHTML = Object.entries(data.balances)
-      .map(([coin, amount]) =>
-        `<div class="item">${escapeText(coin)}: ${escapeText(String(amount))}</div>`
-      ).join("");
+    details.innerHTML = (data.assets || []).map(asset => `
+      <div class="item">
+        <strong>${escapeText(asset.asset)}</strong>:
+        ${escapeText(String(asset.amount))}
+        <br>
+        <small>
+          ${asset.valueEUR === null || asset.valueEUR === undefined
+            ? "Preț EUR indisponibil"
+            : Number(asset.valueEUR).toFixed(2)+" €"}
+        </small>
+      </div>
+    `).join("");
 
-    log("Agent X a verificat soldul Kraken.");
+    if(data.pricedAssets < (data.assets || []).length){
+      log("Atenție: unele active nu au preț EUR disponibil.");
+    }
 
-  } catch (error) {
+    log("Agent X a actualizat portofoliul Kraken în EUR.");
+
+  } catch(error) {
     status.textContent = "● Eroare Kraken";
     details.textContent = error.message;
-    log("Kraken: " + error.message);
+    log("Kraken: "+error.message);
   }
 }
+
 function finishTask(i){
-tasks[i].done=!tasks[i].done;
-localStorage.setItem("ax_tasks",JSON.stringify(tasks));
-log("Starea unei sarcini a fost schimbată.");
+  tasks[i].done = !tasks[i].done;
+  localStorage.setItem("ax_tasks",JSON.stringify(tasks));
+  log("Starea unei sarcini a fost schimbată.");
+  render();
 }
+
 function render(){
-document.getElementById("tasks").innerHTML=tasks.map((t,i)=>
-`<div class="item">${t.done?"✅":"📝"} ${escapeText(t.text)}
-<button class="secondary" onclick="finishTask(${i})">${t.done?"Redeschide":"Finalizează"}</button></div>`
-).join("");
-document.getElementById("logs").innerHTML=logs.map(x=>
-`<div class="item">${escapeText(x)}</div>`).join("");
+  document.getElementById("tasks").innerHTML = tasks.map((t,i) =>
+    `<div class="item">
+      ${t.done ? "✅" : "📝"} ${escapeText(t.text)}
+      <button class="secondary" onclick="finishTask(${i})">
+        ${t.done ? "Redeschide" : "Finalizează"}
+      </button>
+    </div>`
+  ).join("");
+
+  document.getElementById("logs").innerHTML = logs.map(x =>
+    `<div class="item">${escapeText(x)}</div>`
+  ).join("");
 }
+
 function escapeText(s){
-return s.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  return String(s).replace(/[&<>"']/g,c => ({
+    "&":"&amp;",
+    "<":"&lt;",
+    ">":"&gt;",
+    '"':"&quot;",
+    "'":"&#39;"
+  }[c]));
 }
-document.getElementById("capital").value=capital;
+
+document.getElementById("capital").value = capital;
 updateProgress();
 render();
 </script>
