@@ -5,156 +5,255 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Agent X</title>
+
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#0b1020;color:#edf2ff;font-family:Arial,sans-serif}
-header{padding:24px 18px;background:#131c32;border-bottom:1px solid #293650}
-h1{margin:0;color:#55d6a5;font-size:30px}
+body{
+  margin:0;
+  background:#0b1020;
+  color:#edf2ff;
+  font-family:Arial,sans-serif;
+}
+header{
+  padding:24px 18px;
+  background:#131c32;
+  border-bottom:1px solid #293650;
+}
+h1{
+  margin:0;
+  color:#55d6a5;
+  font-size:30px;
+}
 header p{color:#aab8d0;margin-bottom:0}
 main{padding:16px;max-width:850px;margin:auto}
-.card{background:#151f35;border:1px solid #293650;border-radius:14px;padding:17px;margin-bottom:15px}
+.card{
+  background:#151f35;
+  border:1px solid #293650;
+  border-radius:14px;
+  padding:17px;
+  margin-bottom:15px;
+}
 h2{font-size:18px;margin-top:0}
-.number{font-size:30px;font-weight:bold;color:#55d6a5}
+.number{
+  font-size:30px;
+  font-weight:bold;
+  color:#55d6a5;
+}
 small,.muted{color:#aab8d0}
-input,textarea{width:100%;padding:12px;border-radius:8px;border:1px solid #40516e;background:#0b1020;color:white;margin:7px 0}
-button{background:#55d6a5;color:#07130f;border:0;padding:12px 16px;border-radius:8px;font-weight:bold;cursor:pointer;margin-top:7px}
+input,textarea{
+  width:100%;
+  padding:12px;
+  border-radius:8px;
+  border:1px solid #40516e;
+  background:#0b1020;
+  color:white;
+  margin:7px 0;
+}
+button{
+  background:#55d6a5;
+  color:#07130f;
+  border:0;
+  padding:12px 16px;
+  border-radius:8px;
+  font-weight:bold;
+  cursor:pointer;
+  margin-top:7px;
+}
 button.secondary{background:#293650;color:white}
-.item{padding:10px 0;border-bottom:1px solid #293650;overflow-wrap:anywhere}
-footer{text-align:center;color:#71819d;padding:20px;font-size:12px}
+.item{
+  padding:10px 0;
+  border-bottom:1px solid #293650;
+  overflow-wrap:anywhere;
+}
+footer{
+  text-align:center;
+  color:#71819d;
+  padding:20px;
+  font-size:12px;
+}
 </style>
 </head>
+
 <body>
+
 <header>
-<h1>AGENT X</h1>
-<p>Asistentul nostru pentru dezvoltarea afacerilor</p>
+  <h1>AGENT X</h1>
+  <p>Asistentul nostru pentru dezvoltarea afacerilor</p>
 </header>
 
 <main>
 
+<!-- FINANCE -->
 <div class="card">
-<h2>💶 FINANCE 1.0</h2>
+  <h2>💶 FINANCE 1.0</h2>
+  <p class="muted">Evidența financiară Agent X</p>
 
-<p class="muted">Evidența financiară Agent X</p>
+  <div class="item">
+    Venituri totale:
+    <strong id="financeIncome">0,00 €</strong>
+  </div>
 
-<div class="item">
-Venituri totale:
-<strong id="financeIncome">0,00 €</strong>
+  <div class="item">
+    Cheltuieli totale:
+    <strong id="financeExpenses">0,00 €</strong>
+  </div>
+
+  <div class="item">
+    Profit / Pierdere:
+    <strong id="financeProfit">0,00 €</strong>
+  </div>
+
+  <input id="financeDescription" type="text"
+    placeholder="Descriere: lucrare sau serviciu">
+
+  <input id="financeAmount" type="number"
+    min="0.01" step="0.01" placeholder="Suma în euro">
+
+  <button onclick="addTransaction('income')">
+    Adaugă venit
+  </button>
+
+  <button class="secondary" onclick="addTransaction('expense')">
+    Adaugă cheltuială
+  </button>
+
+  <h3>Istoric financiar</h3>
+  <div id="financeHistory"></div>
 </div>
 
-<div class="item">
-Cheltuieli totale:
-<strong id="financeExpenses">0,00 €</strong>
-</div>
-
-<div class="item">
-Profit / Pierdere:
-<strong id="financeProfit">0,00 €</strong>
-</div>
-
-<input id="financeDescription" type="text"
-placeholder="Descriere: exemplu, lucrare sau serviciu">
-
-<input id="financeAmount" type="number"
-min="0.01" step="0.01" placeholder="Suma în euro">
-
-<button onclick="addTransaction('income')">
-Adaugă venit
-</button>
-
-<button class="secondary" onclick="addTransaction('expense')">
-Adaugă cheltuială
-</button>
-
-<h3>Istoric financiar</h3>
-<div id="financeHistory"></div>
-</div>
+<!-- OBIECTIV -->
 <div class="card">
-<h2>Obiectiv financiar</h2>
-<div class="number">1.000.000 €</div>
-<p class="muted">Ținta pe termen lung</p>
-<label>Capital obținut (€)</label>
-<input id="capital" type="number" min="0" value="0">
-<button onclick="saveCapital()">Salvează progresul</button>
-<p id="progress">Progres: 0%</p>
+  <h2>Obiectiv financiar</h2>
+  <div class="number">1.000.000 €</div>
+  <p class="muted">Ținta pe termen lung</p>
+
+  <label>Capital obținut (€)</label>
+  <input id="capital" type="number" min="0" value="0">
+
+  <button onclick="saveCapital()">Salvează progresul</button>
+  <p id="progress">Progres: 0%</p>
 </div>
 
+<!-- PANOU -->
 <div class="card">
-<h2>Panoul Agent X</h2>
-<p><span style="color:#55d6a5">●</span> Interfață activă</p>
-<p class="muted">Versiunea 0.2 – asistent cu funcții conectate</p>
-<p>Agentul poate organiza sarcini și solicita răspunsuri de la serviciul AI configurat. Nu execută tranzacții și nu generează venit automat.</p>
+  <h2>Panoul Agent X</h2>
+  <p><span style="color:#55d6a5">●</span> Interfață activă</p>
+  <p class="muted">Versiunea 0.3 – Finance 1.0 integrat</p>
+  <p>
+    Agentul poate organiza sarcini și solicita răspunsuri
+    de la serviciul AI configurat. Nu execută tranzacții
+    și nu generează venit automat.
+  </p>
 </div>
 
+<!-- KRAKEN -->
 <div class="card">
-<h2>💰 AGENT X – Portofoliu Kraken</h2>
-<p id="krakenStatus">● Neconectat</p>
-<div class="number" id="krakenCapital">--</div>
-<p class="muted">Valoarea estimată a activelor în EUR</p>
-<button onclick="checkKraken()">Verifică soldul</button>
-<div id="krakenDetails"></div>
+  <h2>💰 AGENT X – Portofoliu Kraken</h2>
+
+  <p id="krakenStatus">● Neconectat</p>
+  <div class="number" id="krakenCapital">--</div>
+
+  <p class="muted">Valoarea estimată a activelor în EUR</p>
+
+  <button onclick="checkKraken()">Verifică soldul</button>
+  <div id="krakenDetails"></div>
 </div>
 
+<!-- DEPARTAMENTE -->
 <div class="card">
-<h2>Departamente</h2>
-<div class="item">📊 Finance – Buget și venituri</div>
-<div class="item">💼 Business – Idei și afaceri</div>
-<div class="item">🔎 Research – Cercetare de piață</div>
-<div class="item">📢 Marketing – Promovare</div>
-<div class="item">🧠 Strategy – Planificare</div>
-<div class="item">⚙️ Evolution – Îmbunătățire controlată</div>
+  <h2>Departamente</h2>
+  <div class="item">📊 Finance – Buget și venituri</div>
+  <div class="item">💼 Business – Idei și afaceri</div>
+  <div class="item">🔎 Research – Cercetare de piață</div>
+  <div class="item">📢 Marketing – Promovare</div>
+  <div class="item">🧠 Strategy – Planificare</div>
+  <div class="item">⚙️ Evolution – Îmbunătățire controlată</div>
 </div>
 
+<!-- COMENZI -->
 <div class="card">
-<h2>Comenzi pentru Agent X</h2>
-<textarea id="task" rows="3" placeholder="Scrie ce vrei să cerceteze sau să planifice Agent X..."></textarea>
-<button onclick="addTask()">Trimite către Agent X</button>
-<div id="tasks"></div>
+  <h2>Comenzi pentru Agent X</h2>
+
+  <textarea id="task" rows="3"
+    placeholder="Scrie ce vrei să cerceteze sau să planifice Agent X..."></textarea>
+
+  <button onclick="addTask()">Trimite către Agent X</button>
+  <div id="tasks"></div>
 </div>
 
+<!-- JURNAL -->
 <div class="card">
-<h2>Jurnal de activitate</h2>
-<div id="logs"></div>
+  <h2>Jurnal de activitate</h2>
+  <div id="logs"></div>
 </div>
+
 </main>
 
 <footer>AGENT X © 2026 | Control și transparență</footer>
 
 <script>
-const get = (k,d) => {
+
+// DATE LOCALE
+const get = (key, fallback) => {
   try {
-    return JSON.parse(localStorage.getItem(k) || JSON.stringify(d));
+    return JSON.parse(
+      localStorage.getItem(key) || JSON.stringify(fallback)
+    );
   } catch {
-    return d;
+    return fallback;
   }
 };
 
-let tasks = get("ax_tasks",[]);
-let logs = get("ax_logs",[]);
-let capital = get("ax_capital",0);
+let tasks = get("ax_tasks", []);
+let logs = get("ax_logs", []);
+let capital = get("ax_capital", 0);
 let transactions = get("ax_finance", []);
-function log(message){
-  logs.unshift(new Date().toLocaleString("ro-RO")+" – "+message);
-  logs = logs.slice(0,30);
-  localStorage.setItem("ax_logs",JSON.stringify(logs));
+
+// JURNAL
+function log(message) {
+  logs.unshift(
+    new Date().toLocaleString("ro-RO") + " – " + message
+  );
+
+  logs = logs.slice(0, 30);
+
+  localStorage.setItem("ax_logs", JSON.stringify(logs));
   render();
 }
 
-function saveCapital(){
-  capital = Math.max(0,Number(document.getElementById("capital").value)||0);
-  localStorage.setItem("ax_capital",JSON.stringify(capital));
+// PROGRES FINANCIAR
+function saveCapital() {
+  capital = Math.max(
+    0,
+    Number(document.getElementById("capital").value) || 0
+  );
+
+  localStorage.setItem("ax_capital", JSON.stringify(capital));
+
   updateProgress();
   log("Progres financiar actualizat.");
 }
 
-function updateProgress(){
+function updateProgress() {
   document.getElementById("progress").textContent =
-    "Progres: "+Math.min(100,capital/10000).toFixed(2)+"%";
+    "Progres: " +
+    Math.min(100, capital / 1000000 * 100).toFixed(4) +
+    "%";
 }
-function addTransaction(type) {
-  const description = document.getElementById("financeDescription").value.trim();
-  const amount = Number(document.getElementById("financeAmount").value);
 
-  if (!description || !Number.isFinite(amount) || amount <= 0) {
+// FINANCE 1.0
+function addTransaction(type) {
+  const description =
+    document.getElementById("financeDescription").value.trim();
+
+  const amount =
+    Number(document.getElementById("financeAmount").value);
+
+  if (
+    !description ||
+    !Number.isFinite(amount) ||
+    amount <= 0
+  ) {
     alert("Introdu descrierea și o sumă validă.");
     return;
   }
@@ -166,23 +265,29 @@ function addTransaction(type) {
     date: new Date().toLocaleDateString("ro-RO")
   });
 
-  localStorage.setItem("ax_finance", JSON.stringify(transactions));
+  localStorage.setItem(
+    "ax_finance",
+    JSON.stringify(transactions)
+  );
 
   document.getElementById("financeDescription").value = "";
   document.getElementById("financeAmount").value = "";
 
-  log(type === "income" ? "Venit înregistrat." : "Cheltuială înregistrată.");
-  renderFinance();
+  log(
+    type === "income"
+      ? "Venit înregistrat."
+      : "Cheltuială înregistrată."
+  );
 }
 
 function renderFinance() {
   const income = transactions
     .filter(t => t.type === "income")
-    .reduce((sum, t) => sum + t.amount, 0);
+    .reduce((sum, t) => sum + Number(t.amount), 0);
 
   const expenses = transactions
     .filter(t => t.type === "expense")
-    .reduce((sum, t) => sum + t.amount, 0);
+    .reduce((sum, t) => sum + Number(t.amount), 0);
 
   document.getElementById("financeIncome").textContent =
     income.toFixed(2) + " €";
@@ -198,48 +303,58 @@ function renderFinance() {
       <div class="item">
         ${escapeText(t.date)} –
         ${escapeText(t.description)}:
-        ${t.type === "income" ? "+" : "-"}${t.amount.toFixed(2)} €
+        ${t.type === "income" ? "+" : "-"}${Number(t.amount).toFixed(2)} €
       </div>
     `).join("");
 }
 
-
-async function addTask(){
+// SARCINI ȘI AI
+async function addTask() {
   const input = document.getElementById("task");
   const value = input.value.trim();
 
-  if(!value) return;
+  if (!value) return;
 
-  tasks.unshift({text:value,done:false});
-  localStorage.setItem("ax_tasks",JSON.stringify(tasks));
+  tasks.unshift({
+    text: value,
+    done: false
+  });
+
+  localStorage.setItem("ax_tasks", JSON.stringify(tasks));
 
   input.value = "";
-  log("Tu: "+value);
+
+  log("Tu: " + value);
   log("Agent X analizează...");
 
   try {
-    const response = await fetch("/api/chat",{
-      method:"POST",
-      headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({message:value})
+    const response = await fetch("/api/chat", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        message: value
+      })
     });
 
     const data = await response.json();
 
-    if(!response.ok){
+    if (!response.ok) {
       throw new Error(data.error || "Eroare AI");
     }
 
-    log("Agent X: "+data.reply);
+    log("Agent X: " + data.reply);
 
-  } catch(error) {
-    log("Conectare AI eșuată: "+error.message);
+  } catch (error) {
+    log("Conectare AI eșuată: " + error.message);
   }
 
   render();
 }
 
-async function checkKraken(){
+// KRAKEN
+async function checkKraken() {
   const status = document.getElementById("krakenStatus");
   const capitalElement = document.getElementById("krakenCapital");
   const details = document.getElementById("krakenDetails");
@@ -249,19 +364,20 @@ async function checkKraken(){
   details.textContent = "";
 
   try {
-    const response = await fetch("/api/kraken",{
-      method:"POST"
+    const response = await fetch("/api/kraken", {
+      method: "POST"
     });
 
     const data = await response.json();
 
-    if(!response.ok || !data.connected){
+    if (!response.ok || !data.connected) {
       throw new Error(data.error || "Conectare eșuată");
     }
 
     status.textContent = "● Conectat la Kraken";
+
     capitalElement.textContent =
-      Number(data.totalEUR).toFixed(2)+" €";
+      Number(data.totalEUR).toFixed(2) + " €";
 
     details.innerHTML = (data.assets || []).map(asset => `
       <div class="item">
@@ -269,61 +385,76 @@ async function checkKraken(){
         ${escapeText(String(asset.amount))}
         <br>
         <small>
-          ${asset.valueEUR === null || asset.valueEUR === undefined
-            ? "Preț EUR indisponibil"
-            : Number(asset.valueEUR).toFixed(2)+" €"}
+          ${
+            asset.valueEUR === null || asset.valueEUR === undefined
+              ? "Preț EUR indisponibil"
+              : Number(asset.valueEUR).toFixed(2) + " €"
+          }
         </small>
       </div>
     `).join("");
 
-    if(data.pricedAssets < (data.assets || []).length){
+    if (data.pricedAssets < (data.assets || []).length) {
       log("Atenție: unele active nu au preț EUR disponibil.");
     }
 
     log("Agent X a actualizat portofoliul Kraken în EUR.");
 
-  } catch(error) {
+  } catch (error) {
     status.textContent = "● Eroare Kraken";
     details.textContent = error.message;
-    log("Kraken: "+error.message);
+    log("Kraken: " + error.message);
   }
 }
 
-function finishTask(i){
+// FINALIZARE SARCINI
+function finishTask(i) {
   tasks[i].done = !tasks[i].done;
-  localStorage.setItem("ax_tasks",JSON.stringify(tasks));
+
+  localStorage.setItem("ax_tasks", JSON.stringify(tasks));
+
   log("Starea unei sarcini a fost schimbată.");
   render();
 }
 
-function render(){
-  document.getElementById("tasks").innerHTML = tasks.map((t,i) =>
-    `<div class="item">
-      ${t.done ? "✅" : "📝"} ${escapeText(t.text)}
-      <button class="secondary" onclick="finishTask(${i})">
-        ${t.done ? "Redeschide" : "Finalizează"}
-      </button>
-    </div>`
-  ).join("");
-
-  document.getElementById("logs").innerHTML = logs.map(x =>
-    `<div class="item">${escapeText(x)}</div>`
-  ).join("");
-}
-
-function escapeText(s){
-  return String(s).replace(/[&<>"']/g,c => ({
-    "&":"&amp;",
-    "<":"&lt;",
-    ">":"&gt;",
-    '"':"&quot;",
-    "'":"&#39;"
+// PROTEJARE TEXT
+function escapeText(s) {
+  return String(s).replace(/[&<>"']/g, c => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
   }[c]));
 }
 
+// ACTUALIZARE INTERFAȚĂ
+function render() {
+  document.getElementById("tasks").innerHTML =
+    tasks.map((t, i) => `
+      <div class="item">
+        ${t.done ? "✅" : "📝"} ${escapeText(t.text)}
+        <button class="secondary" onclick="finishTask(${i})">
+          ${t.done ? "Redeschide" : "Finalizează"}
+        </button>
+      </div>
+    `).join("");
+
+  document.getElementById("logs").innerHTML =
+    logs.map(x => `
+      <div class="item">${escapeText(x)}</div>
+    `).join("");
+
+  renderFinance();
+}
+
+// PORNIRE
 document.getElementById("capital").value = capital;
+
 updateProgress();
 render();
+
 </script>
+
 </body>
 </html>
