@@ -26,9 +26,59 @@ function createSignature(path, body, secret) {
     .digest("base64");
 }
 
+const pairs = {
+  XBT: "XBTEUR",
+  ETH: "ETHEUR",
+  SOL: "SOLEUR",
+  XRP: "XRPEUR",
+  ADA: "ADAEUR",
+  DOT: "DOTEUR",
+  LTC: "LTCEUR",
+  DOGE: "DOGEEUR",
+  USDT: "USDTEUR",
+  USDC: "USDCEUR",
+  USD: "USDEUR",
+  GBP: "GBPEUR",
+  CHF: "CHFEUR"
+};
+
+function normalizeAsset(asset) {
+  const map = {
+    XXBT: "XBT",
+    XBT: "XBT",
+    XETH: "ETH",
+    XXDG: "DOGE",
+    XDG: "DOGE",
+    ZUSD: "USD",
+    ZEUR: "EUR"
+  };
+
+  return map[asset] || asset;
+}
+
+async function getEuroPrice(asset) {
+  if (asset === "EUR") return 1;
+
+  const pair = pairs[asset];
+  if (!pair) return null;
+
+  const response = await fetch(
+    "https://api.kraken.com/0/public/Ticker?pair=" + pair
+  );
+
+  const data = await response.json();
+
+  if (!response.ok || data.error?.length) return null;
+
+  const ticker = Object.values(data.result || {})[0];
+  return ticker ? Number(ticker.c[0]) : null;
+}
+
 export default async function handler(req, res) {
   if (req.method !== "POST") {
-    return res.status(405).json({ error: "Method not allowed" });
+    return res.status(405).json({
+      error: "Method not allowed"
+    });
   }
 
   const key = process.env.KRAKEN_API_KEY;
@@ -68,9 +118,38 @@ export default async function handler(req, res) {
       });
     }
 
+    const balances = data.result || {};
+    const portfolio = [];
+    let totalEUR = 0;
+    let pricedAssets = 0;
+
+    for (const [originalAsset, rawAmount] of Object.entries(balances)) {
+      const amount = Number(rawAmount);
+      if (!Number.isFinite(amount) || amount <= 0) continue;
+
+      const asset = normalizeAsset(originalAsset);
+      const priceEUR = await getEuroPrice(asset);
+      const valueEUR = priceEUR === null ? null : amount * priceEUR;
+
+      if (valueEUR !== null) {
+        totalEUR += valueEUR;
+        pricedAssets++;
+      }
+
+      portfolio.push({
+        asset,
+        amount,
+        priceEUR,
+        valueEUR
+      });
+    }
+
     return res.status(200).json({
       connected: true,
-      balances: data.result
+      currency: "EUR",
+      totalEUR: Number(totalEUR.toFixed(2)),
+      pricedAssets,
+      assets: portfolio
     });
 
   } catch (error) {
