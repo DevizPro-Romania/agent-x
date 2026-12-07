@@ -131,7 +131,7 @@ const get = (k,d) => {
 let tasks = get("ax_tasks",[]);
 let logs = get("ax_logs",[]);
 let capital = get("ax_capital",0);
-
+let transactions = get("ax_finance", []);
 function log(message){
   logs.unshift(new Date().toLocaleString("ro-RO")+" – "+message);
   logs = logs.slice(0,30);
@@ -150,6 +150,59 @@ function updateProgress(){
   document.getElementById("progress").textContent =
     "Progres: "+Math.min(100,capital/10000).toFixed(2)+"%";
 }
+function addTransaction(type) {
+  const description = document.getElementById("financeDescription").value.trim();
+  const amount = Number(document.getElementById("financeAmount").value);
+
+  if (!description || !Number.isFinite(amount) || amount <= 0) {
+    alert("Introdu descrierea și o sumă validă.");
+    return;
+  }
+
+  transactions.unshift({
+    type: type,
+    description: description,
+    amount: amount,
+    date: new Date().toLocaleDateString("ro-RO")
+  });
+
+  localStorage.setItem("ax_finance", JSON.stringify(transactions));
+
+  document.getElementById("financeDescription").value = "";
+  document.getElementById("financeAmount").value = "";
+
+  log(type === "income" ? "Venit înregistrat." : "Cheltuială înregistrată.");
+  renderFinance();
+}
+
+function renderFinance() {
+  const income = transactions
+    .filter(t => t.type === "income")
+    .reduce((sum, t) => sum + t.amount, 0);
+
+  const expenses = transactions
+    .filter(t => t.type === "expense")
+    .reduce((sum, t) => sum + t.amount, 0);
+
+  document.getElementById("financeIncome").textContent =
+    income.toFixed(2) + " €";
+
+  document.getElementById("financeExpenses").textContent =
+    expenses.toFixed(2) + " €";
+
+  document.getElementById("financeProfit").textContent =
+    (income - expenses).toFixed(2) + " €";
+
+  document.getElementById("financeHistory").innerHTML =
+    transactions.map(t => `
+      <div class="item">
+        ${escapeText(t.date)} –
+        ${escapeText(t.description)}:
+        ${t.type === "income" ? "+" : "-"}${t.amount.toFixed(2)} €
+      </div>
+    `).join("");
+}
+
 
 async function addTask(){
   const input = document.getElementById("task");
