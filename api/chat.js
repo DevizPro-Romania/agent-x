@@ -25,7 +25,7 @@ export default async function handler(req, res) {
         "Authorization": `Bearer ${apiKey}`
       },
       body: JSON.stringify({
-        model: "gpt-6",
+        model: "gpt-6-luna",
         instructions: "Ești Agent X, asistentul privat al proprietarului. Răspunzi în română, direct și practic. Analizezi oportunități legale de afaceri, estimezi costuri și riscuri și nu pretinzi că ai executat acțiuni pe care nu le-ai făcut.",
         input: message
       })
