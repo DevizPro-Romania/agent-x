@@ -46,8 +46,21 @@ footer{text-align:center;color:#71819d;padding:20px;font-size:12px}
 <p>Agentul nu execută încă acțiuni externe și nu generează venit automat.</p>
 </div>
 
+
+</div>
+
+<div class="card">
+<h2>💰 AGENT X – Portofoliu Kraken</h2>
+<p id="krakenStatus">● Neconectat</p>
+<div class="number" id="krakenCapital">--</div>
+<p class="muted">Soldul contului Kraken</p>
+<button onclick="checkKraken()">Verifică soldul</button>
+<div id="krakenDetails"></div>
+</div>
+
 <div class="card">
 <h2>Departamente</h2>
+
 <div class="item">📊 Finance – Buget și venituri</div>
 <div class="item">💼 Business – Idei și afaceri</div>
 <div class="item">🔎 Research – Cercetare de piață</div>
@@ -125,6 +138,42 @@ async function addTask(){
   }
 
   render();
+}
+
+async function checkKraken() {
+  const status = document.getElementById("krakenStatus");
+  const capital = document.getElementById("krakenCapital");
+  const details = document.getElementById("krakenDetails");
+
+  status.textContent = "● Se verifică...";
+  capital.textContent = "--";
+
+  try {
+    const response = await fetch("/api/kraken", {
+      method: "POST"
+    });
+
+    const data = await response.json();
+
+    if (!response.ok || !data.connected) {
+      throw new Error(data.error || "Conectare eșuată");
+    }
+
+    status.textContent = "● Conectat la Kraken";
+    capital.textContent = "Citire reușită";
+
+    details.innerHTML = Object.entries(data.balances)
+      .map(([coin, amount]) =>
+        `<div class="item">${escapeText(coin)}: ${escapeText(String(amount))}</div>`
+      ).join("");
+
+    log("Agent X a verificat soldul Kraken.");
+
+  } catch (error) {
+    status.textContent = "● Eroare Kraken";
+    details.textContent = error.message;
+    log("Kraken: " + error.message);
+  }
 }
 function finishTask(i){
 tasks[i].done=!tasks[i].done;
