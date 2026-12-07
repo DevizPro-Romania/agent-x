@@ -30,6 +30,44 @@ footer{text-align:center;color:#71819d;padding:20px;font-size:12px}
 </header>
 
 <main>
+
+<div class="card">
+<h2>💶 FINANCE 1.0</h2>
+
+<p class="muted">Evidența financiară Agent X</p>
+
+<div class="item">
+Venituri totale:
+<strong id="financeIncome">0,00 €</strong>
+</div>
+
+<div class="item">
+Cheltuieli totale:
+<strong id="financeExpenses">0,00 €</strong>
+</div>
+
+<div class="item">
+Profit / Pierdere:
+<strong id="financeProfit">0,00 €</strong>
+</div>
+
+<input id="financeDescription" type="text"
+placeholder="Descriere: exemplu, lucrare sau serviciu">
+
+<input id="financeAmount" type="number"
+min="0.01" step="0.01" placeholder="Suma în euro">
+
+<button onclick="addTransaction('income')">
+Adaugă venit
+</button>
+
+<button class="secondary" onclick="addTransaction('expense')">
+Adaugă cheltuială
+</button>
+
+<h3>Istoric financiar</h3>
+<div id="financeHistory"></div>
+</div>
 <div class="card">
 <h2>Obiectiv financiar</h2>
 <div class="number">1.000.000 €</div>
