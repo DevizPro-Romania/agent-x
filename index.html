@@ -92,13 +92,39 @@ function updateProgress(){
 document.getElementById("progress").textContent=
 "Progres: "+Math.min(100,capital/10000).toFixed(2)+"%";
 }
-function addTask(){
-let value=document.getElementById("task").value.trim();
-if(!value)return;
-tasks.unshift({text:value,done:false});
-localStorage.setItem("ax_tasks",JSON.stringify(tasks));
-document.getElementById("task").value="";
-log("Sarcină nouă adăugată.");
+async function addTask(){
+  const input = document.getElementById("task");
+  const value = input.value.trim();
+
+  if(!value) return;
+
+  tasks.unshift({text:value,done:false});
+  localStorage.setItem("ax_tasks",JSON.stringify(tasks));
+  input.value = "";
+  log("Tu: " + value);
+  render();
+
+  log("Agent X analizează...");
+
+  try {
+    const response = await fetch("/api/chat", {
+      method: "POST",
+      headers: {"Content-Type":"application/json"},
+      body: JSON.stringify({message:value})
+    });
+
+    const data = await response.json();
+
+    if(!response.ok) {
+      throw new Error(data.error || "Eroare AI");
+    }
+
+    log("Agent X: " + data.reply);
+  } catch(error) {
+    log("Conectare eșuată: " + error.message);
+  }
+
+  render();
 }
 function finishTask(i){
 tasks[i].done=!tasks[i].done;
