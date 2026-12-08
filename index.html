@@ -1,5 +1,3 @@
-
-
 <!DOCTYPE html>
 <html lang="ro">
 <head>
@@ -44,15 +42,13 @@ footer{text-align:center;color:#71819d;padding:20px;font-size:12px}
 
 <main>
 
-<!-- AUTENTIFICARE -->
 <div class="card">
 <h2>🔐 CONT PERSONAL AGENT X</h2>
 <p class="muted">Conectează-te pentru a accesa memoria ta din cloud de pe orice telefon.</p>
 
 <div id="loginPanel">
-<input id="authEmail" type="email" value="Cristiantopraisar@gmail.com" placeholder="Adresa de email">
+<input id="authEmail" type="email" placeholder="Adresa de email">
 <input id="authPassword" type="password" placeholder="Parola contului Firebase">
-
 <button id="loginButton" onclick="login()">Conectare</button>
 <button class="secondary" onclick="registerAccount()">Creează cont</button>
 <button class="secondary" onclick="resetPassword()">Resetează parola</button>
@@ -75,9 +71,9 @@ footer{text-align:center;color:#71819d;padding:20px;font-size:12px}
 <div class="number">1.000.000 €</div>
 <p class="muted">Obiectiv financiar pe termen lung</p>
 <p id="aiStatus" class="status">● AI disponibil la prima comandă</p>
+<p id="memoryStatus" class="status">● Memoria inteligentă va fi verificată la prima comandă</p>
 </div>
 
-<!-- BUSINESS INTELLIGENCE -->
 <div class="card">
 <h2>💼 BUSINESS INTELLIGENCE</h2>
 <p class="muted">Analizează o oportunitate de afaceri.</p>
@@ -97,7 +93,6 @@ footer{text-align:center;color:#71819d;padding:20px;font-size:12px}
 <div id="businessHistory"></div>
 </div>
 
-<!-- FINANCE -->
 <div class="card">
 <h2>💶 FINANCE 1.0</h2>
 <div class="item">Venituri totale: <strong id="financeIncome">0,00 €</strong></div>
@@ -111,7 +106,6 @@ footer{text-align:center;color:#71819d;padding:20px;font-size:12px}
 <div id="financeHistory"></div>
 </div>
 
-<!-- CAPITAL -->
 <div class="card">
 <h2>🎯 Obiectiv financiar</h2>
 <label>Capital obținut (€)</label>
@@ -120,7 +114,6 @@ footer{text-align:center;color:#71819d;padding:20px;font-size:12px}
 <p id="progress">Progres: 0%</p>
 </div>
 
-<!-- KRAKEN -->
 <div class="card">
 <h2>₿ Portofoliu Kraken</h2>
 <p id="krakenStatus">● Neconectat</p>
@@ -130,7 +123,6 @@ footer{text-align:center;color:#71819d;padding:20px;font-size:12px}
 <div id="krakenDetails"></div>
 </div>
 
-<!-- DEPARTAMENTE -->
 <div class="card">
 <h2>Departamente</h2>
 <div class="item">📊 Finance – Buget și venituri</div>
@@ -141,7 +133,6 @@ footer{text-align:center;color:#71819d;padding:20px;font-size:12px}
 <div class="item">⚙️ Evolution – Îmbunătățire controlată</div>
 </div>
 
-<!-- CHAT -->
 <div class="card">
 <h2>🧠 CONVERSAȚIE CU AGENT X</h2>
 <p class="muted">Conversațiile se salvează local și, după conectare, în cloud.</p>
@@ -153,22 +144,20 @@ footer{text-align:center;color:#71819d;padding:20px;font-size:12px}
 <div id="tasks"></div>
 </div>
 
-<!-- LOGS -->
 <div class="card">
 <h2>📜 Jurnal de activitate</h2>
 <div id="logs"></div>
 </div>
 
 </main>
+
 <footer>AGENT X © 2026 | Versiunea 0.6 – Cloud Memory</footer>
 
-<!-- Firebase SDK compat -->
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 
 <script>
-// CONFIGURARE FIREBASE
 const firebaseConfig = {
   apiKey: "AIzaSyAWx_FlKPC-yZfyWZP2MwotdBYN03QNTBY",
   authDomain: "agent-x-private.firebaseapp.com",
@@ -179,10 +168,10 @@ const firebaseConfig = {
 };
 
 firebase.initializeApp(firebaseConfig);
+
 const auth = firebase.auth();
 const db = firebase.firestore();
 
-// DATE LOCALE
 const get = (key, fallback) => {
   try {
     return JSON.parse(localStorage.getItem(key) || JSON.stringify(fallback));
@@ -205,6 +194,7 @@ let cloudSyncTimer = null;
 
 const memoryRef = () => {
   if (!currentUser) throw new Error("Nu există utilizator conectat.");
+
   return db.collection("agent_x_users")
     .doc(currentUser.uid)
     .collection("private")
@@ -226,9 +216,7 @@ function save(key, value) {
 
 function scheduleCloudSync() {
   clearTimeout(cloudSyncTimer);
-  cloudSyncTimer = setTimeout(() => {
-    syncCloudNow();
-  }, 900);
+  cloudSyncTimer = setTimeout(syncCloudNow, 900);
 }
 
 function getWorkspace() {
@@ -284,6 +272,7 @@ function loadWorkspace(data) {
 }
 
 // AUTENTIFICARE
+
 async function login() {
   const email = document.getElementById("authEmail").value.trim();
   const password = document.getElementById("authPassword").value;
@@ -299,6 +288,7 @@ async function login() {
 
   try {
     await auth.signInWithEmailAndPassword(email, password);
+    document.getElementById("authPassword").value = "";
   } catch (error) {
     alert("Conectarea nu a reușit: " + error.message);
   } finally {
@@ -320,6 +310,7 @@ async function registerAccount() {
 
   try {
     await auth.createUserWithEmailAndPassword(email, password);
+    document.getElementById("authPassword").value = "";
     alert("Cont creat și conectat.");
   } catch (error) {
     alert("Nu s-a putut crea contul: " + error.message);
@@ -381,6 +372,7 @@ auth.onAuthStateChanged(async user => {
 });
 
 // SIGURANȚĂ TEXT
+
 function escapeText(value) {
   return String(value).replace(/[&<>"']/g, c => ({
     "&":"&amp;",
@@ -399,6 +391,7 @@ function log(message) {
 }
 
 // BUSINESS INTELLIGENCE
+
 function analyzeBusiness() {
   const name = document.getElementById("businessName").value.trim();
   const description = document.getElementById("businessDescription").value.trim();
@@ -482,6 +475,7 @@ function showBusiness(i) {
 }
 
 // FINANCE
+
 function addTransaction(type) {
   const description = document.getElementById("financeDescription").value.trim();
   const amount = Number(document.getElementById("financeAmount").value);
@@ -526,6 +520,7 @@ function renderFinance() {
 }
 
 // CAPITAL
+
 function saveCapital() {
   capital = Math.max(0, Number(document.getElementById("capital").value) || 0);
   save("ax_capital", capital);
@@ -539,6 +534,7 @@ function updateProgress() {
 }
 
 // CHAT AI
+
 function renderChat() {
   const box = document.getElementById("chatHistory");
 
@@ -568,6 +564,11 @@ async function addTask() {
 
   if (!value || button.disabled) return;
 
+  if (!currentUser) {
+    alert("Conectează-te la contul Agent X înainte de a trimite mesaje.");
+    return;
+  }
+
   input.value = "";
 
   tasks.unshift({text:value, done:false});
@@ -587,10 +588,17 @@ async function addTask() {
   renderChat();
 
   try {
+    const idToken = await currentUser.getIdToken();
+
     const response = await fetch("/api/chat", {
       method:"POST",
-      headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({messages:chatMessages.slice(-20)})
+      headers:{
+        "Content-Type":"application/json",
+        "Authorization":`Bearer ${idToken}`
+      },
+      body:JSON.stringify({
+        messages:chatMessages.slice(-20)
+      })
     });
 
     const data = await response.json();
@@ -602,7 +610,14 @@ async function addTask() {
     chatMessages = chatMessages.slice(-40);
     save("ax_chat", chatMessages);
 
-    document.getElementById("aiStatus").textContent = "● AI conectat – răspuns primit";
+    document.getElementById("aiStatus").textContent =
+      "● AI conectat – răspuns primit";
+
+    document.getElementById("memoryStatus").textContent =
+      data.memorySaved
+        ? "● Memoria inteligentă a fost actualizată în Firebase."
+        : "● Răspuns primit; memoria nu a putut fi actualizată.";
+
     log("Agent X a răspuns.");
 
   } catch (error) {
@@ -610,6 +625,7 @@ async function addTask() {
       role:"assistant",
       content:"Nu am putut obține un răspuns: " + error.message
     });
+
     chatMessages = chatMessages.slice(-40);
     save("ax_chat", chatMessages);
 
@@ -625,6 +641,7 @@ async function addTask() {
 
 function clearChat() {
   if (!confirm("Ștergi istoricul conversației cu Agent X?")) return;
+
   chatMessages = [];
   save("ax_chat", chatMessages);
   renderChat();
@@ -632,6 +649,7 @@ function clearChat() {
 }
 
 // KRAKEN
+
 async function checkKraken() {
   const status = document.getElementById("krakenStatus");
   const capitalElement = document.getElementById("krakenCapital");
@@ -674,14 +692,17 @@ async function checkKraken() {
 }
 
 // SARCINI
+
 function finishTask(i) {
   if (!tasks[i]) return;
+
   tasks[i].done = !tasks[i].done;
   save("ax_tasks", tasks);
   log("Starea unei sarcini a fost schimbată.");
 }
 
 // INTERFAȚĂ
+
 function render() {
   document.getElementById("tasks").innerHTML =
     tasks.map((t, i) => `
@@ -702,9 +723,11 @@ function render() {
 }
 
 // PORNIRE
+
 document.getElementById("capital").value = capital;
 updateProgress();
 render();
+
 </script>
 </body>
 </html>
