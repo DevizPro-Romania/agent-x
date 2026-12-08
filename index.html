@@ -1,11 +1,11 @@
 
-
 <!DOCTYPE html>
 <html lang="ro">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Agent X 0.4</title>
+<title>Agent X 0.5</title>
+
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#0b1020;color:#edf2ff;font-family:Arial,sans-serif}
@@ -21,11 +21,20 @@ small,.muted{color:#aab8d0}
 input,textarea,select{width:100%;padding:12px;border-radius:8px;border:1px solid #40516e;background:#0b1020;color:white;margin:7px 0}
 button{background:#55d6a5;color:#07130f;border:0;padding:12px 16px;border-radius:8px;font-weight:bold;cursor:pointer;margin-top:7px}
 button.secondary{background:#293650;color:white}
+button:disabled{opacity:.5;cursor:wait}
 .item{padding:10px 0;border-bottom:1px solid #293650;overflow-wrap:anywhere}
 .result{background:#0b1020;border:1px solid #40516e;border-radius:8px;padding:12px;margin-top:10px;line-height:1.6}
+.chatbox{background:#0b1020;border:1px solid #40516e;border-radius:10px;padding:12px;margin:12px 0;max-height:420px;overflow-y:auto}
+.message{padding:12px;margin:9px 0;border-radius:10px;line-height:1.5;overflow-wrap:anywhere;white-space:pre-wrap}
+.message.user{background:#203b3a;margin-left:12%}
+.message.assistant{background:#202d48;margin-right:8%}
+.message.error{background:#482a35}
+.message strong{display:block;color:#55d6a5;margin-bottom:5px}
+.status{font-size:13px;color:#aab8d0}
 footer{text-align:center;color:#71819d;padding:20px;font-size:12px}
 </style>
 </head>
+
 <body>
 
 <header>
@@ -36,14 +45,16 @@ footer{text-align:center;color:#71819d;padding:20px;font-size:12px}
 <main>
 
 <div class="card">
-<h2>🚀 AGENT X 0.4</h2>
+<h2>🚀 AGENT X 0.5</h2>
 <p><span style="color:#55d6a5">● Activ</span></p>
-<p class="muted">Business Intelligence – analiză și planificare</p>
+<p class="muted">Business Intelligence – AI conectat la Groq</p>
 <div class="number">1.000.000 €</div>
 <p class="muted">Obiectiv financiar pe termen lung</p>
+<p id="aiStatus" class="status">● Se verifică disponibilitatea AI la prima comandă</p>
 </div>
 
 <!-- BUSINESS INTELLIGENCE -->
+
 <div class="card">
 <h2>💼 BUSINESS INTELLIGENCE</h2>
 <p class="muted">Analizează o oportunitate de afaceri.</p>
@@ -79,6 +90,7 @@ Rezultatele analizei vor apărea aici.
 </div>
 
 <!-- FINANCE -->
+
 <div class="card">
 <h2>💶 FINANCE 1.0</h2>
 
@@ -97,6 +109,7 @@ Rezultatele analizei vor apărea aici.
 </div>
 
 <!-- CAPITAL -->
+
 <div class="card">
 <h2>🎯 Obiectiv financiar</h2>
 <label>Capital obținut (€)</label>
@@ -106,6 +119,7 @@ Rezultatele analizei vor apărea aici.
 </div>
 
 <!-- KRAKEN -->
+
 <div class="card">
 <h2>₿ Portofoliu Kraken</h2>
 <p id="krakenStatus">● Neconectat</p>
@@ -116,6 +130,7 @@ Rezultatele analizei vor apărea aici.
 </div>
 
 <!-- DEPARTAMENTE -->
+
 <div class="card">
 <h2>Departamente</h2>
 <div class="item">📊 Finance – Buget și venituri</div>
@@ -126,15 +141,40 @@ Rezultatele analizei vor apărea aici.
 <div class="item">⚙️ Evolution – Îmbunătățire controlată</div>
 </div>
 
-<!-- TASKS -->
+<!-- AI CHAT -->
+
 <div class="card">
-<h2>📋 Comenzi pentru Agent X</h2>
-<textarea id="task" rows="3" placeholder="Scrie o comandă pentru Agent X..."></textarea>
-<button onclick="addTask()">Trimite către Agent X</button>
+<h2>🧠 CONVERSAȚIE CU AGENT X</h2>
+
+<p class="muted">
+Vorbește direct cu inteligența artificială.
+Agent X poate analiza idei, planifica și organiza sarcini.
+</p>
+
+<div id="chatHistory" class="chatbox">
+<div class="message assistant">
+<strong>AGENT X</strong>
+Sunt pregătit. Spune-mi ce obiectiv vrei să analizăm.
+</div>
+</div>
+
+<textarea id="task" rows="3"
+placeholder="Scrie un mesaj sau o comandă pentru Agent X..."></textarea>
+
+<button id="sendButton" onclick="addTask()">
+Trimite către Agent X
+</button>
+
+<button class="secondary" onclick="clearChat()">
+Șterge conversația
+</button>
+
+<h3>📋 Sarcini</h3>
 <div id="tasks"></div>
 </div>
 
 <!-- LOGS -->
+
 <div class="card">
 <h2>📜 Jurnal de activitate</h2>
 <div id="logs"></div>
@@ -142,7 +182,7 @@ Rezultatele analizei vor apărea aici.
 
 </main>
 
-<footer>AGENT X © 2026 | Versiunea 0.4</footer>
+<footer>AGENT X © 2026 | Versiunea 0.5</footer>
 
 <script>
 
@@ -159,6 +199,7 @@ let logs = get("ax_logs", []);
 let capital = get("ax_capital", 0);
 let transactions = get("ax_finance", []);
 let businessHistory = get("ax_business", []);
+let chatMessages = get("ax_chat", []);
 
 function save(key, value) {
   localStorage.setItem(key, JSON.stringify(value));
@@ -182,6 +223,7 @@ function log(message) {
 }
 
 // BUSINESS INTELLIGENCE
+
 function analyzeBusiness() {
   const name = document.getElementById("businessName").value.trim();
   const description = document.getElementById("businessDescription").value.trim();
@@ -202,15 +244,8 @@ function analyzeBusiness() {
   const recovery = profit > 0 ? investment / profit : null;
 
   const result = {
-    name,
-    description,
-    investment,
-    revenue,
-    costs,
-    profit,
-    margin,
-    recovery,
-    risk,
+    name, description, investment, revenue,
+    costs, profit, margin, recovery, risk,
     date: new Date().toLocaleDateString("ro-RO")
   };
 
@@ -233,7 +268,7 @@ function analyzeBusiness() {
       profit === 0 ? "Pragul de rentabilitate este zero." :
       "Cheltuielile depășesc veniturile estimate."
     }</p>
-    <small>Estimare introdusă de utilizator, nu profit garantat sau analiză de piață verificată.</small>
+    <small>Estimare introdusă de utilizator, nu profit garantat.</small>
   `;
 
   log("Oportunitate analizată: " + name);
@@ -271,13 +306,14 @@ function showBusiness(i) {
     <p>Investiție: ${Number(b.investment).toFixed(2)} €</p>
     <p>Risc declarat: ${escapeText(b.risk)}</p>
     <p>Recuperare estimată: ${
-      b.recovery === null ? "Nedeterminată" : Number(b.recovery).toFixed(1) + " luni"
+      b.recovery === null ? "Nedeterminată" :
+      Number(b.recovery).toFixed(1) + " luni"
     }</p>
-    <small>Estimare orientativă, bazată pe valorile introduse.</small>
   `;
 }
 
 // FINANCE
+
 function addTransaction(type) {
   const description = document.getElementById("financeDescription").value.trim();
   const amount = Number(document.getElementById("financeAmount").value);
@@ -288,9 +324,7 @@ function addTransaction(type) {
   }
 
   transactions.unshift({
-    type,
-    description,
-    amount,
+    type, description, amount,
     date: new Date().toLocaleDateString("ro-RO")
   });
 
@@ -324,6 +358,7 @@ function renderFinance() {
 }
 
 // CAPITAL
+
 function saveCapital() {
   capital = Math.max(0, Number(document.getElementById("capital").value) || 0);
   save("ax_capital", capital);
@@ -336,25 +371,69 @@ function updateProgress() {
     "Progres: " + Math.min(100, capital / 1000000 * 100).toFixed(4) + "%";
 }
 
-// TASKS + AI
+// CHAT AI
+
+function renderChat() {
+  const box = document.getElementById("chatHistory");
+
+  if (!chatMessages.length) {
+    box.innerHTML = `
+      <div class="message assistant">
+        <strong>AGENT X</strong>
+        Sunt pregătit. Spune-mi ce obiectiv vrei să analizăm.
+      </div>
+    `;
+    return;
+  }
+
+  box.innerHTML = chatMessages.map(m => `
+    <div class="message ${m.role === "user" ? "user" : "assistant"}">
+      <strong>${m.role === "user" ? "TU" : "AGENT X"}</strong>
+      ${escapeText(m.content)}
+    </div>
+  `).join("");
+
+  box.scrollTop = box.scrollHeight;
+}
+
 async function addTask() {
   const input = document.getElementById("task");
+  const button = document.getElementById("sendButton");
   const value = input.value.trim();
 
-  if (!value) return;
+  if (!value || button.disabled) return;
 
-  tasks.unshift({text:value, done:false});
-  save("ax_tasks", tasks);
   input.value = "";
 
-  log("Comandă trimisă: " + value);
-  log("Agent X analizează...");
+  tasks.unshift({text:value, done:false});
+  tasks = tasks.slice(0, 100);
+  save("ax_tasks", tasks);
+
+  chatMessages.push({
+    role: "user",
+    content: value
+  });
+
+  chatMessages = chatMessages.slice(-40);
+  save("ax_chat", chatMessages);
+
+  log("Comandă trimisă către Agent X.");
+
+  button.disabled = true;
+  button.textContent = "Agent X gândește...";
+  document.getElementById("aiStatus").textContent = "● AI procesează mesajul...";
+
+  renderChat();
 
   try {
     const response = await fetch("/api/chat", {
       method: "POST",
-      headers: {"Content-Type":"application/json"},
-      body: JSON.stringify({message:value})
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        messages: chatMessages.slice(-20)
+      })
     });
 
     const data = await response.json();
@@ -363,16 +442,55 @@ async function addTask() {
       throw new Error(data.error || "Eroare AI");
     }
 
-    log("Agent X: " + data.reply);
+    if (!data.reply) {
+      throw new Error("AI nu a returnat un răspuns.");
+    }
+
+    chatMessages.push({
+      role: "assistant",
+      content: data.reply
+    });
+
+    chatMessages = chatMessages.slice(-40);
+    save("ax_chat", chatMessages);
+
+    document.getElementById("aiStatus").textContent =
+      "● AI conectat – răspuns primit";
+
+    log("Agent X a răspuns.");
 
   } catch (error) {
-    log("Conectare AI eșuată: " + error.message);
-  }
+    chatMessages.push({
+      role: "assistant",
+      content: "Nu am putut obține un răspuns: " + error.message
+    });
 
-  render();
+    chatMessages = chatMessages.slice(-40);
+    save("ax_chat", chatMessages);
+
+    document.getElementById("aiStatus").textContent =
+      "● Eroare la conectarea AI";
+
+    log("Eroare AI: " + error.message);
+
+  } finally {
+    button.disabled = false;
+    button.textContent = "Trimite către Agent X";
+    render();
+  }
+}
+
+function clearChat() {
+  if (!confirm("Ștergi istoricul conversației cu Agent X?")) return;
+
+  chatMessages = [];
+  save("ax_chat", chatMessages);
+  renderChat();
+  log("Conversația a fost resetată.");
 }
 
 // KRAKEN
+
 async function checkKraken() {
   const status = document.getElementById("krakenStatus");
   const capitalElement = document.getElementById("krakenCapital");
@@ -383,7 +501,10 @@ async function checkKraken() {
   details.textContent = "";
 
   try {
-    const response = await fetch("/api/kraken", {method:"POST"});
+    const response = await fetch("/api/kraken", {
+      method: "POST"
+    });
+
     const data = await response.json();
 
     if (!response.ok || !data.connected) {
@@ -406,10 +527,6 @@ async function checkKraken() {
       </div>
     `).join("");
 
-    if (data.pricedAssets < (data.assets || []).length) {
-      log("Unele active nu au preț EUR disponibil.");
-    }
-
     log("Portofoliul Kraken a fost actualizat.");
 
   } catch (error) {
@@ -420,13 +537,17 @@ async function checkKraken() {
 }
 
 // SARCINI
+
 function finishTask(i) {
+  if (!tasks[i]) return;
+
   tasks[i].done = !tasks[i].done;
   save("ax_tasks", tasks);
   log("Starea unei sarcini a fost schimbată.");
 }
 
 // INTERFAȚĂ
+
 function render() {
   document.getElementById("tasks").innerHTML =
     tasks.map((t, i) => `
@@ -443,13 +564,18 @@ function render() {
 
   renderFinance();
   renderBusinessHistory();
+  renderChat();
 }
 
 // PORNIRE
+
 document.getElementById("capital").value = capital;
+
 updateProgress();
 render();
 
 </script>
+
 </body>
 </html>
+
