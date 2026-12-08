@@ -1,23 +1,22 @@
 
+
 <!DOCTYPE html>
 <html lang="ro">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Agent X 0.5</title>
-
+<title>Agent X 0.6</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#0b1020;color:#edf2ff;font-family:Arial,sans-serif}
 header{padding:24px 18px;background:#131c32;border-bottom:1px solid #293650}
 h1{margin:0;color:#55d6a5;font-size:30px}
-header p{color:#aab8d0;margin-bottom:0}
+header p,.muted,.status,small{color:#aab8d0}
 main{padding:16px;max-width:850px;margin:auto}
 .card{background:#151f35;border:1px solid #293650;border-radius:14px;padding:17px;margin-bottom:15px}
 h2{font-size:18px;margin-top:0}
 h3{font-size:16px}
 .number{font-size:28px;font-weight:bold;color:#55d6a5}
-small,.muted{color:#aab8d0}
 input,textarea,select{width:100%;padding:12px;border-radius:8px;border:1px solid #40516e;background:#0b1020;color:white;margin:7px 0}
 button{background:#55d6a5;color:#07130f;border:0;padding:12px 16px;border-radius:8px;font-weight:bold;cursor:pointer;margin-top:7px}
 button.secondary{background:#293650;color:white}
@@ -30,11 +29,12 @@ button:disabled{opacity:.5;cursor:wait}
 .message.assistant{background:#202d48;margin-right:8%}
 .message.error{background:#482a35}
 .message strong{display:block;color:#55d6a5;margin-bottom:5px}
-.status{font-size:13px;color:#aab8d0}
+.status{font-size:13px}
 footer{text-align:center;color:#71819d;padding:20px;font-size:12px}
+.auth-status{padding:10px;background:#0b1020;border-radius:8px;margin:10px 0;overflow-wrap:anywhere}
+.hidden{display:none}
 </style>
 </head>
-
 <body>
 
 <header>
@@ -44,72 +44,74 @@ footer{text-align:center;color:#71819d;padding:20px;font-size:12px}
 
 <main>
 
+<!-- AUTENTIFICARE -->
 <div class="card">
-<h2>🚀 AGENT X 0.5</h2>
+<h2>🔐 CONT PERSONAL AGENT X</h2>
+<p class="muted">Conectează-te pentru a accesa memoria ta din cloud de pe orice telefon.</p>
+
+<div id="loginPanel">
+<input id="authEmail" type="email" value="Cristiantopraisar@gmail.com" placeholder="Adresa de email">
+<input id="authPassword" type="password" placeholder="Parola contului Firebase">
+
+<button id="loginButton" onclick="login()">Conectare</button>
+<button class="secondary" onclick="registerAccount()">Creează cont</button>
+<button class="secondary" onclick="resetPassword()">Resetează parola</button>
+</div>
+
+<div id="accountPanel" class="hidden">
+<div class="auth-status">
+<strong id="accountEmail"></strong>
+<p id="cloudStatus" class="status">Se verifică memoria cloud...</p>
+</div>
+<button class="secondary" onclick="syncCloudNow()">Sincronizează acum</button>
+<button class="secondary" onclick="logout()">Deconectare</button>
+</div>
+</div>
+
+<div class="card">
+<h2>🚀 AGENT X 0.6</h2>
 <p><span style="color:#55d6a5">● Activ</span></p>
 <p class="muted">Business Intelligence – AI conectat la Groq</p>
 <div class="number">1.000.000 €</div>
 <p class="muted">Obiectiv financiar pe termen lung</p>
-<p id="aiStatus" class="status">● Se verifică disponibilitatea AI la prima comandă</p>
+<p id="aiStatus" class="status">● AI disponibil la prima comandă</p>
 </div>
 
 <!-- BUSINESS INTELLIGENCE -->
-
 <div class="card">
 <h2>💼 BUSINESS INTELLIGENCE</h2>
 <p class="muted">Analizează o oportunitate de afaceri.</p>
-
 <input id="businessName" placeholder="Numele afacerii sau ideii">
-
-<textarea id="businessDescription" rows="3"
-placeholder="Descrie ideea de afacere..."></textarea>
-
-<input id="businessInvestment" type="number" min="0"
-placeholder="Investiție necesară (€)">
-
-<input id="businessRevenue" type="number" min="0"
-placeholder="Venit lunar estimat (€)">
-
-<input id="businessCosts" type="number" min="0"
-placeholder="Cheltuieli lunare estimate (€)">
-
+<textarea id="businessDescription" rows="3" placeholder="Descrie ideea de afacere..."></textarea>
+<input id="businessInvestment" type="number" min="0" placeholder="Investiție necesară (€)">
+<input id="businessRevenue" type="number" min="0" placeholder="Venit lunar estimat (€)">
+<input id="businessCosts" type="number" min="0" placeholder="Cheltuieli lunare estimate (€)">
 <select id="businessRisk">
 <option value="Mic">Risc mic</option>
 <option value="Mediu" selected>Risc mediu</option>
 <option value="Ridicat">Risc ridicat</option>
 </select>
-
 <button onclick="analyzeBusiness()">Analizează oportunitatea</button>
-
-<div id="businessResult" class="result">
-Rezultatele analizei vor apărea aici.
-</div>
-
+<div id="businessResult" class="result">Rezultatele analizei vor apărea aici.</div>
 <h3>Istoric analize</h3>
 <div id="businessHistory"></div>
 </div>
 
 <!-- FINANCE -->
-
 <div class="card">
 <h2>💶 FINANCE 1.0</h2>
-
 <div class="item">Venituri totale: <strong id="financeIncome">0,00 €</strong></div>
 <div class="item">Cheltuieli totale: <strong id="financeExpenses">0,00 €</strong></div>
 <div class="item">Profit / Pierdere: <strong id="financeProfit">0,00 €</strong></div>
-
 <input id="financeDescription" placeholder="Descriere venit sau cheltuială">
 <input id="financeAmount" type="number" min="0.01" step="0.01" placeholder="Suma în euro">
-
 <button onclick="addTransaction('income')">Adaugă venit</button>
 <button class="secondary" onclick="addTransaction('expense')">Adaugă cheltuială</button>
-
 <h3>Istoric financiar</h3>
 <div id="financeHistory"></div>
 </div>
 
 <!-- CAPITAL -->
-
 <div class="card">
 <h2>🎯 Obiectiv financiar</h2>
 <label>Capital obținut (€)</label>
@@ -119,7 +121,6 @@ Rezultatele analizei vor apărea aici.
 </div>
 
 <!-- KRAKEN -->
-
 <div class="card">
 <h2>₿ Portofoliu Kraken</h2>
 <p id="krakenStatus">● Neconectat</p>
@@ -130,7 +131,6 @@ Rezultatele analizei vor apărea aici.
 </div>
 
 <!-- DEPARTAMENTE -->
-
 <div class="card">
 <h2>Departamente</h2>
 <div class="item">📊 Finance – Buget și venituri</div>
@@ -141,51 +141,48 @@ Rezultatele analizei vor apărea aici.
 <div class="item">⚙️ Evolution – Îmbunătățire controlată</div>
 </div>
 
-<!-- AI CHAT -->
-
+<!-- CHAT -->
 <div class="card">
 <h2>🧠 CONVERSAȚIE CU AGENT X</h2>
-
-<p class="muted">
-Vorbește direct cu inteligența artificială.
-Agent X poate analiza idei, planifica și organiza sarcini.
-</p>
-
-<div id="chatHistory" class="chatbox">
-<div class="message assistant">
-<strong>AGENT X</strong>
-Sunt pregătit. Spune-mi ce obiectiv vrei să analizăm.
-</div>
-</div>
-
-<textarea id="task" rows="3"
-placeholder="Scrie un mesaj sau o comandă pentru Agent X..."></textarea>
-
-<button id="sendButton" onclick="addTask()">
-Trimite către Agent X
-</button>
-
-<button class="secondary" onclick="clearChat()">
-Șterge conversația
-</button>
-
+<p class="muted">Conversațiile se salvează local și, după conectare, în cloud.</p>
+<div id="chatHistory" class="chatbox"></div>
+<textarea id="task" rows="3" placeholder="Scrie un mesaj sau o comandă pentru Agent X..."></textarea>
+<button id="sendButton" onclick="addTask()">Trimite către Agent X</button>
+<button class="secondary" onclick="clearChat()">Șterge conversația</button>
 <h3>📋 Sarcini</h3>
 <div id="tasks"></div>
 </div>
 
 <!-- LOGS -->
-
 <div class="card">
 <h2>📜 Jurnal de activitate</h2>
 <div id="logs"></div>
 </div>
 
 </main>
+<footer>AGENT X © 2026 | Versiunea 0.6 – Cloud Memory</footer>
 
-<footer>AGENT X © 2026 | Versiunea 0.5</footer>
+<!-- Firebase SDK compat -->
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 
 <script>
+// CONFIGURARE FIREBASE
+const firebaseConfig = {
+  apiKey: "AIzaSyAWx_FlKPC-yZfyWZP2MwotdBYN03QNTBY",
+  authDomain: "agent-x-private.firebaseapp.com",
+  projectId: "agent-x-private",
+  storageBucket: "agent-x-private.firebasestorage.app",
+  messagingSenderId: "219113263270",
+  appId: "1:219113263270:web:ae1bc458ffea90d9b26467"
+};
 
+firebase.initializeApp(firebaseConfig);
+const auth = firebase.auth();
+const db = firebase.firestore();
+
+// DATE LOCALE
 const get = (key, fallback) => {
   try {
     return JSON.parse(localStorage.getItem(key) || JSON.stringify(fallback));
@@ -201,10 +198,189 @@ let transactions = get("ax_finance", []);
 let businessHistory = get("ax_business", []);
 let chatMessages = get("ax_chat", []);
 
-function save(key, value) {
-  localStorage.setItem(key, JSON.stringify(value));
+let currentUser = null;
+let cloudReady = false;
+let applyingCloud = false;
+let cloudSyncTimer = null;
+
+const memoryRef = () => {
+  if (!currentUser) throw new Error("Nu există utilizator conectat.");
+  return db.collection("agent_x_users")
+    .doc(currentUser.uid)
+    .collection("private")
+    .doc("workspace");
+};
+
+function setCloudStatus(message) {
+  const el = document.getElementById("cloudStatus");
+  if (el) el.textContent = message;
 }
 
+function save(key, value) {
+  localStorage.setItem(key, JSON.stringify(value));
+
+  if (cloudReady && !applyingCloud) {
+    scheduleCloudSync();
+  }
+}
+
+function scheduleCloudSync() {
+  clearTimeout(cloudSyncTimer);
+  cloudSyncTimer = setTimeout(() => {
+    syncCloudNow();
+  }, 900);
+}
+
+function getWorkspace() {
+  return {
+    tasks,
+    logs,
+    capital,
+    transactions,
+    businessHistory,
+    chatMessages,
+    updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+  };
+}
+
+async function syncCloudNow() {
+  if (!currentUser || !cloudReady) {
+    setCloudStatus("Conectează-te pentru sincronizare.");
+    return;
+  }
+
+  try {
+    setCloudStatus("● Se sincronizează...");
+    await memoryRef().set(getWorkspace(), { merge: true });
+    setCloudStatus("● Memorie sincronizată în cloud.");
+  } catch (error) {
+    console.error(error);
+    setCloudStatus("Eroare sincronizare: " + error.message);
+  }
+}
+
+function loadWorkspace(data) {
+  applyingCloud = true;
+
+  tasks = Array.isArray(data.tasks) ? data.tasks : [];
+  logs = Array.isArray(data.logs) ? data.logs : [];
+  capital = Number(data.capital) || 0;
+  transactions = Array.isArray(data.transactions) ? data.transactions : [];
+  businessHistory = Array.isArray(data.businessHistory) ? data.businessHistory : [];
+  chatMessages = Array.isArray(data.chatMessages) ? data.chatMessages : [];
+
+  localStorage.setItem("ax_tasks", JSON.stringify(tasks));
+  localStorage.setItem("ax_logs", JSON.stringify(logs));
+  localStorage.setItem("ax_capital", JSON.stringify(capital));
+  localStorage.setItem("ax_finance", JSON.stringify(transactions));
+  localStorage.setItem("ax_business", JSON.stringify(businessHistory));
+  localStorage.setItem("ax_chat", JSON.stringify(chatMessages));
+
+  document.getElementById("capital").value = capital;
+  updateProgress();
+  render();
+
+  applyingCloud = false;
+}
+
+// AUTENTIFICARE
+async function login() {
+  const email = document.getElementById("authEmail").value.trim();
+  const password = document.getElementById("authPassword").value;
+  const button = document.getElementById("loginButton");
+
+  if (!email || !password) {
+    alert("Introdu emailul și parola.");
+    return;
+  }
+
+  button.disabled = true;
+  button.textContent = "Se conectează...";
+
+  try {
+    await auth.signInWithEmailAndPassword(email, password);
+  } catch (error) {
+    alert("Conectarea nu a reușit: " + error.message);
+  } finally {
+    button.disabled = false;
+    button.textContent = "Conectare";
+  }
+}
+
+async function registerAccount() {
+  const email = document.getElementById("authEmail").value.trim();
+  const password = document.getElementById("authPassword").value;
+
+  if (!email || password.length < 6) {
+    alert("Introdu un email și o parolă de minimum 6 caractere.");
+    return;
+  }
+
+  if (!confirm("Creezi un cont Firebase nou pentru acest email?")) return;
+
+  try {
+    await auth.createUserWithEmailAndPassword(email, password);
+    alert("Cont creat și conectat.");
+  } catch (error) {
+    alert("Nu s-a putut crea contul: " + error.message);
+  }
+}
+
+async function resetPassword() {
+  const email = document.getElementById("authEmail").value.trim();
+
+  if (!email) {
+    alert("Introdu adresa de email.");
+    return;
+  }
+
+  try {
+    await auth.sendPasswordResetEmail(email);
+    alert("Am trimis un email pentru resetarea parolei.");
+  } catch (error) {
+    alert("Nu s-a putut trimite emailul: " + error.message);
+  }
+}
+
+async function logout() {
+  if (!confirm("Vrei să te deconectezi din Agent X?")) return;
+  await auth.signOut();
+}
+
+auth.onAuthStateChanged(async user => {
+  currentUser = user;
+  cloudReady = false;
+
+  document.getElementById("loginPanel").classList.toggle("hidden", !!user);
+  document.getElementById("accountPanel").classList.toggle("hidden", !user);
+
+  if (!user) {
+    setCloudStatus("Nu ești conectat. Datele rămân salvate local.");
+    return;
+  }
+
+  document.getElementById("accountEmail").textContent = user.email || "Cont conectat";
+  setCloudStatus("Se încarcă memoria cloud...");
+
+  try {
+    const snapshot = await memoryRef().get();
+
+    if (snapshot.exists) {
+      loadWorkspace(snapshot.data());
+      cloudReady = true;
+      setCloudStatus("● Memoria cloud a fost încărcată.");
+    } else {
+      cloudReady = true;
+      await syncCloudNow();
+      setCloudStatus("● Datele locale au fost transferate în cloud.");
+    }
+  } catch (error) {
+    console.error(error);
+    setCloudStatus("Eroare la încărcarea memoriei: " + error.message);
+  }
+});
+
+// SIGURANȚĂ TEXT
 function escapeText(value) {
   return String(value).replace(/[&<>"']/g, c => ({
     "&":"&amp;",
@@ -223,7 +399,6 @@ function log(message) {
 }
 
 // BUSINESS INTELLIGENCE
-
 function analyzeBusiness() {
   const name = document.getElementById("businessName").value.trim();
   const description = document.getElementById("businessDescription").value.trim();
@@ -243,13 +418,12 @@ function analyzeBusiness() {
   const margin = revenue > 0 ? profit / revenue * 100 : 0;
   const recovery = profit > 0 ? investment / profit : null;
 
-  const result = {
-    name, description, investment, revenue,
-    costs, profit, margin, recovery, risk,
+  businessHistory.unshift({
+    name, description, investment, revenue, costs,
+    profit, margin, recovery, risk,
     date: new Date().toLocaleDateString("ro-RO")
-  };
+  });
 
-  businessHistory.unshift(result);
   businessHistory = businessHistory.slice(0, 30);
   save("ax_business", businessHistory);
 
@@ -262,11 +436,6 @@ function analyzeBusiness() {
     <p>Recuperarea investiției: ${
       recovery === null ? "Nu poate fi estimată fără profit pozitiv" :
       recovery.toFixed(1) + " luni"
-    }</p>
-    <p><strong>Evaluare preliminară:</strong> ${
-      profit > 0 ? "Profit lunar estimat pozitiv." :
-      profit === 0 ? "Pragul de rentabilitate este zero." :
-      "Cheltuielile depășesc veniturile estimate."
     }</p>
     <small>Estimare introdusă de utilizator, nu profit garantat.</small>
   `;
@@ -313,7 +482,6 @@ function showBusiness(i) {
 }
 
 // FINANCE
-
 function addTransaction(type) {
   const description = document.getElementById("financeDescription").value.trim();
   const amount = Number(document.getElementById("financeAmount").value);
@@ -358,7 +526,6 @@ function renderFinance() {
 }
 
 // CAPITAL
-
 function saveCapital() {
   capital = Math.max(0, Number(document.getElementById("capital").value) || 0);
   save("ax_capital", capital);
@@ -372,7 +539,6 @@ function updateProgress() {
 }
 
 // CHAT AI
-
 function renderChat() {
   const box = document.getElementById("chatHistory");
 
@@ -381,8 +547,7 @@ function renderChat() {
       <div class="message assistant">
         <strong>AGENT X</strong>
         Sunt pregătit. Spune-mi ce obiectiv vrei să analizăm.
-      </div>
-    `;
+      </div>`;
     return;
   }
 
@@ -409,11 +574,7 @@ async function addTask() {
   tasks = tasks.slice(0, 100);
   save("ax_tasks", tasks);
 
-  chatMessages.push({
-    role: "user",
-    content: value
-  });
-
+  chatMessages.push({role:"user", content:value});
   chatMessages = chatMessages.slice(-40);
   save("ax_chat", chatMessages);
 
@@ -427,50 +588,32 @@ async function addTask() {
 
   try {
     const response = await fetch("/api/chat", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify({
-        messages: chatMessages.slice(-20)
-      })
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({messages:chatMessages.slice(-20)})
     });
 
     const data = await response.json();
 
-    if (!response.ok) {
-      throw new Error(data.error || "Eroare AI");
-    }
+    if (!response.ok) throw new Error(data.error || "Eroare AI");
+    if (!data.reply) throw new Error("AI nu a returnat un răspuns.");
 
-    if (!data.reply) {
-      throw new Error("AI nu a returnat un răspuns.");
-    }
-
-    chatMessages.push({
-      role: "assistant",
-      content: data.reply
-    });
-
+    chatMessages.push({role:"assistant", content:data.reply});
     chatMessages = chatMessages.slice(-40);
     save("ax_chat", chatMessages);
 
-    document.getElementById("aiStatus").textContent =
-      "● AI conectat – răspuns primit";
-
+    document.getElementById("aiStatus").textContent = "● AI conectat – răspuns primit";
     log("Agent X a răspuns.");
 
   } catch (error) {
     chatMessages.push({
-      role: "assistant",
-      content: "Nu am putut obține un răspuns: " + error.message
+      role:"assistant",
+      content:"Nu am putut obține un răspuns: " + error.message
     });
-
     chatMessages = chatMessages.slice(-40);
     save("ax_chat", chatMessages);
 
-    document.getElementById("aiStatus").textContent =
-      "● Eroare la conectarea AI";
-
+    document.getElementById("aiStatus").textContent = "● Eroare la conectarea AI";
     log("Eroare AI: " + error.message);
 
   } finally {
@@ -482,7 +625,6 @@ async function addTask() {
 
 function clearChat() {
   if (!confirm("Ștergi istoricul conversației cu Agent X?")) return;
-
   chatMessages = [];
   save("ax_chat", chatMessages);
   renderChat();
@@ -490,7 +632,6 @@ function clearChat() {
 }
 
 // KRAKEN
-
 async function checkKraken() {
   const status = document.getElementById("krakenStatus");
   const capitalElement = document.getElementById("krakenCapital");
@@ -501,10 +642,7 @@ async function checkKraken() {
   details.textContent = "";
 
   try {
-    const response = await fetch("/api/kraken", {
-      method: "POST"
-    });
-
+    const response = await fetch("/api/kraken", {method:"POST"});
     const data = await response.json();
 
     if (!response.ok || !data.connected) {
@@ -518,9 +656,8 @@ async function checkKraken() {
       <div class="item">
         <strong>${escapeText(asset.asset)}</strong>:
         ${escapeText(String(asset.amount))}
-        <br>
-        <small>${
-          asset.valueEUR === null || asset.valueEUR === undefined
+        <br><small>${
+          asset.valueEUR == null
             ? "Preț EUR indisponibil"
             : Number(asset.valueEUR).toFixed(2) + " €"
         }</small>
@@ -537,17 +674,14 @@ async function checkKraken() {
 }
 
 // SARCINI
-
 function finishTask(i) {
   if (!tasks[i]) return;
-
   tasks[i].done = !tasks[i].done;
   save("ax_tasks", tasks);
   log("Starea unei sarcini a fost schimbată.");
 }
 
 // INTERFAȚĂ
-
 function render() {
   document.getElementById("tasks").innerHTML =
     tasks.map((t, i) => `
@@ -568,14 +702,9 @@ function render() {
 }
 
 // PORNIRE
-
 document.getElementById("capital").value = capital;
-
 updateProgress();
 render();
-
 </script>
-
 </body>
 </html>
-
