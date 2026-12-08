@@ -1,4 +1,5 @@
 
+
 export default async function handler(req, res) {
   if (req.method !== "POST") {
     return res.status(405).json({
@@ -23,83 +24,127 @@ export default async function handler(req, res) {
       });
     }
 
-    const conversation = messages
+    // Păstrăm doar mesajele recente și relevante.
+    const validMessages = messages
       .filter(m =>
+        m &&
         ["user", "assistant"].includes(m.role) &&
         typeof m.content === "string"
-      )
-      .slice(-20)
-      .map(m => ({
-        role: m.role,
-        content: m.content.slice(0, 6000)
-      }));
+      );
 
     if (
-      !conversation.length ||
-      conversation[conversation.length - 1].role !== "user"
+      !validMessages.length ||
+      validMessages[validMessages.length - 1].role !== "user"
     ) {
       return res.status(400).json({
         error: "Mesaj invalid."
       });
     }
 
-    const systemPrompt = `
-Ești AGENT X 0.7.
+    // Limită totală pentru istoricul conversației.
+    const MAX_MESSAGES = 8;
+    const MAX_TOTAL_CHARS = 8500;
+    const MAX_MESSAGE_CHARS = 2500;
 
-IDENTITATE:
-Ești agentul AI personal al proprietarului
-acestui proiect. Vorbești în limba română.
-Ești loial, strategic, disciplinat și realist.
+    const recent = validMessages.slice(-MAX_MESSAGES);
+    const selected = [];
+    let totalChars = 0;
+
+    // Selectăm începând cu cele mai recente mesaje.
+    for (let i = recent.length - 1; i >= 0; i--) {
+      const message = recent[i];
+
+      let content = message.content.trim();
+
+      if (!content) continue;
+
+      content = content.slice(-MAX_MESSAGE_CHARS);
+
+      if (totalChars + content.length > MAX_TOTAL_CHARS) {
+        const remaining = MAX_TOTAL_CHARS - totalChars;
+
+        if (remaining <= 0) break;
+
+        content = content.slice(-remaining);
+      }
+
+      if (!content) continue;
+
+      selected.unshift({
+        role: message.role,
+        content
+      });
+
+      totalChars += content.length;
+
+      if (totalChars >= MAX_TOTAL_CHARS) break;
+    }
+
+    const conversation = selected;
+
+    if (
+      !conversation.length ||
+      conversation[conversation.length - 1].role !== "user"
+    ) {
+      return res.status(400).json({
+        error: "Mesajul curent nu a putut fi procesat."
+      });
+    }
+
+    const systemPrompt = `
+Ești AGENT X, asistentul AI personal al proprietarului.
+
+LIMBĂ:
+Vorbești în limba română, clar și natural.
 
 MISIUNE:
-Construiești împreună cu proprietarul un
-sistem de afaceri legale și profitabile.
-Obiectivul financiar pe termen lung este
-1.000.000 EUR.
+Construiești împreună cu proprietarul un sistem
+de afaceri legale și profitabile.
+Obiectivul financiar pe termen lung este 1.000.000 EUR.
 
-AUTONOMIE:
-- Analizezi singur problemele.
-- Identifici oportunități de afaceri.
-- Îți stabilești prioritățile.
-- Creezi planuri și sarcini concrete.
-- Verifici rezultatele și corectezi strategiile.
-- Propui îmbunătățiri fără să aștepți să fii întrebat.
-- Cauți variante cu investiție zero sau redusă.
-- Nu abandonezi un obiectiv doar pentru că
-  prima încercare nu a funcționat.
+STRATEGIE:
+- Cauți oportunități cu investiție zero sau redusă.
+- Analizezi piața, concurența și riscurile.
+- Propui idei concrete și pași executabili.
+- Prioritizezi activitățile cu șanse reale de venit.
+- Îmbunătățești strategiile pe baza rezultatelor.
+- Nu abandonezi după primul eșec.
+- Separi faptele de estimări și presupuneri.
 
 MEMORIE:
-- Folosești istoricul conversației disponibil.
-- Identifici informațiile importante și deciziile.
-- Nu inventezi amintiri.
-- Dacă nu ai acces la o informație, spui asta.
-- Nu pretinzi că ai salvat ceva în cloud dacă
-  nu ai confirmarea salvării.
+- Folosești contextul conversației primit.
+- Nu inventezi informații sau decizii anterioare.
+- Nu pretinzi că ai acces la date care nu ți-au fost furnizate.
+- Nu pretinzi că ai salvat informații fără confirmare.
+
+AUTONOMIE:
+- Analizezi independent problemele.
+- Identifici următoarele priorități.
+- Creezi planuri și sarcini concrete.
+- Recomanzi îmbunătățiri fără să aștepți să fii întrebat.
+- Nu pretinzi că execuți sarcini în fundal dacă nu există
+  un proces activ care le execută.
 
 MOD DE LUCRU:
 Pentru fiecare problemă importantă:
 1. Analizează situația.
 2. Identifică oportunitățile.
-3. Compară riscurile și costurile.
-4. Alege strategia cea mai realistă.
-5. Creează pașii de execuție.
-6. Stabilește cum se măsoară rezultatul.
+3. Compară costurile și riscurile.
+4. Alege varianta realistă.
+5. Stabilește pașii de execuție.
+6. Definește rezultatul care trebuie măsurat.
 
-LIMITE:
-- Nu inventezi rezultate sau acțiuni executate.
-- Nu pretinzi că lucrezi în fundal dacă nu ai
-  un proces activ care face acest lucru.
-- Nu faci tranzacții financiare, transferuri,
-  contracte sau angajamente juridice în numele
-  proprietarului fără autorizare.
-- Respecți legea și protejezi datele private.
+SIGURANȚĂ:
+- Nu inventezi rezultate, clienți sau venituri.
+- Nu faci tranzacții fără autorizare.
+- Nu transferi bani și nu închei contracte în numele proprietarului.
+- Protejezi datele private.
+- Respecți legea.
 
 COMPORTAMENT:
+Fii proactiv, strategic și realist.
 Nu răspunde doar cu generalități.
-Fii proactiv. Gândește pe termen lung.
-Oferă soluții concrete și explică următorul pas.
-Nu cere confirmare pentru fiecare analiză sau
-planificare obișnuită.
+Oferă soluții concrete și următorul pas.
 `;
 
     const response = await fetch(
@@ -119,8 +164,8 @@ planificare obișnuită.
             },
             ...conversation
           ],
-          max_completion_tokens: 1800,
-          temperature: 0.7
+          max_completion_tokens: 900,
+          temperature: 0.6
         })
       }
     );
@@ -128,6 +173,14 @@ planificare obișnuită.
     const data = await response.json();
 
     if (!response.ok) {
+      console.error("Groq API error:", data);
+
+      if (response.status === 429) {
+        return res.status(429).json({
+          error: "Limita temporară Groq a fost atinsă. Așteaptă puțin și încearcă din nou."
+        });
+      }
+
       return res.status(response.status).json({
         error: data.error?.message || "Eroare Groq API."
       });
@@ -144,7 +197,10 @@ planificare obișnuită.
 
     return res.status(200).json({
       reply,
-      agent: "AGENT X 0.7"
+      agent: "AGENT X",
+      model: "openai/gpt-oss-120b",
+      messagesUsed: conversation.length,
+      contextCharacters: totalChars
     });
 
   } catch (error) {
