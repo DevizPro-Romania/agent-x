@@ -1,9 +1,11 @@
+
 {
   "name": "agent-x",
-  "version": "1.0.0",
+  "version": "0.8.0",
   "private": true,
   "type": "module",
   "dependencies": {
-    "firebase-admin": "^13.5.0"
+    "firebase-admin": "^13.5.0",
+    "exceljs": "^4.4.0"
   }
 }
