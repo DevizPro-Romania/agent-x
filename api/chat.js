@@ -14,9 +14,13 @@ function getFirebaseAdmin() {
 
   try {
     serviceAccount = JSON.parse(raw);
-  } catch {
+  } catch (error) {
+    console.error("FIREBASE JSON ERROR:", error.message);
+    console.error("VALUE START:", JSON.stringify(raw.slice(0, 40)));
+    console.error("VALUE END:", JSON.stringify(raw.slice(-40)));
+
     throw new Error(
-      "FIREBASE_SERVICE_ACCOUNT nu conține JSON valid. Verifică formatul și caracterele \\n din private_key."
+      "FIREBASE_SERVICE_ACCOUNT nu este JSON valid."
     );
   }
 
@@ -55,6 +59,8 @@ async function groqRequest(apiKey, messages, maxTokens = 800) {
 
   const data = await response.json();
 
+  console.log("GROQ STATUS:", response.status);
+
   if (!response.ok) {
     const error = new Error(
       data.error?.message || "Eroare Groq API."
@@ -63,7 +69,14 @@ async function groqRequest(apiKey, messages, maxTokens = 800) {
     throw error;
   }
 
-  return data.choices?.[0]?.message?.content?.trim() || "";
+  const result = data.choices?.[0]?.message?.content?.trim();
+
+  if (!result) {
+    console.error("GROQ EMPTY RESPONSE:", JSON.stringify(data));
+    throw new Error("Groq nu a returnat text.");
+  }
+
+  return result;
 }
 
 function isDiagnosticRequest(message) {
@@ -93,38 +106,32 @@ async function runDiagnostics(app, uid, apiKey) {
 
     checks.firestore = {
       ok: true,
-      message: "Firestore accesibil. Workspace " +
-        (snapshot.exists ? "existent." : "încă nu există.")
+      message: snapshot.exists
+        ? "Firestore accesibil. Workspace existent."
+        : "Firestore accesibil. Workspace nou."
     };
   } catch (error) {
     checks.firestore = {
       ok: false,
-      message: "Eroare la citirea Firestore: " + error.message
+      message: error.message
     };
   }
 
   try {
     const result = await groqRequest(
       apiKey,
-      [
-        {
-          role: "user",
-          content: "Răspunde exact cu: GROQ_OK"
-        }
-      ],
+      [{ role: "user", content: "Răspunde exact cu GROQ_OK." }],
       30
     );
 
     checks.groq = {
       ok: Boolean(result),
-      message: result
-        ? "Groq API a răspuns corect."
-        : "Groq API nu a returnat un răspuns."
+      message: "Groq API a răspuns."
     };
   } catch (error) {
     checks.groq = {
       ok: false,
-      message: "Groq indisponibil: " + error.message
+      message: error.message
     };
   }
 
@@ -158,7 +165,7 @@ function diagnosticReply(report) {
     ...lines,
     "",
     report.status === "operational"
-      ? "Toate verificările au trecut. Sistemul este operațional."
+      ? "Toate verificările au trecut."
       : "Există componente care necesită verificare.",
     "",
     "Verificare: " + report.checkedAt
@@ -176,23 +183,25 @@ export default async function handler(req, res) {
 
   if (!apiKey) {
     return res.status(500).json({
-      error: "Cheia GROQ_API_KEY nu este configurată."
+      error: "GROQ_API_KEY nu este configurată."
     });
   }
 
   try {
     const authorization = req.headers.authorization || "";
+
     const token = authorization.startsWith("Bearer ")
       ? authorization.slice(7)
       : "";
 
     if (!token) {
       return res.status(401).json({
-        error: "Trebuie să fii conectat la contul Agent X."
+        error: "Trebuie să fii conectat la Agent X."
       });
     }
 
     const app = getFirebaseAdmin();
+
     const decodedToken = await app.auth().verifyIdToken(token);
     const uid = decodedToken.uid;
 
@@ -228,7 +237,6 @@ export default async function handler(req, res) {
     const lastMessage =
       validMessages[validMessages.length - 1].content.trim();
 
-    // Diagnostic real, fără răspuns inventat de model.
     if (isDiagnosticRequest(lastMessage)) {
       const report = await runDiagnostics(app, uid, apiKey);
 
@@ -239,7 +247,6 @@ export default async function handler(req, res) {
       });
     }
 
-    // Citim memoria persistentă.
     const workspaceSnapshot = await workspaceRef.get();
 
     const workspace = workspaceSnapshot.exists
@@ -251,7 +258,6 @@ export default async function handler(req, res) {
         ? workspace.memorySummary.slice(0, 1800)
         : "";
 
-    // Limităm istoricul.
     const recent = validMessages.slice(-6);
     const conversation = [];
     let totalChars = 0;
@@ -263,6 +269,7 @@ export default async function handler(req, res) {
       if (!content) continue;
 
       const remaining = 6500 - totalChars;
+
       if (remaining <= 0) break;
 
       content = content.slice(-remaining);
@@ -287,46 +294,31 @@ export default async function handler(req, res) {
     const systemPrompt = `
 Ești AGENT X, asistentul AI personal al proprietarului.
 
-Vorbești în limba română, clar, natural și practic.
+Vorbești în limba română, clar și practic.
 
 MISIUNE:
-Construiești împreună cu proprietarul afaceri legale și profitabile.
-Obiectivul financiar pe termen lung este 1.000.000 EUR.
+Construiești afaceri legale și profitabile împreună cu proprietarul.
+Obiectiv financiar pe termen lung: 1.000.000 EUR.
 
 STRATEGIE:
 - Cauți oportunități cu investiție zero sau redusă.
 - Analizezi costuri, concurență, cerere și riscuri.
 - Propui pași concreți și măsurabili.
-- Separi faptele de estimări și presupuneri.
 - Nu promiți câștiguri garantate.
 
 MEMORIE PERSISTENTĂ:
-Folosește următorul rezumat ca informație de context.
-
 <memorie>
-${oldMemory || "Nu există încă un rezumat salvat."}
+${oldMemory || "Nu există încă memorie salvată."}
 </memorie>
 
-REGULI DE ADEVĂR:
-- Nu inventa clienți, venituri, statistici sau rezultate.
-- Nu pretinde că ai făcut cercetare online fără surse.
-- Nu pretinde că ai executat acțiuni în fundal.
-- Nu declara că ai verificat infrastructura fără un diagnostic real.
-- Dacă nu știi ceva, spune clar.
+REGULI:
+- Nu inventa venituri, clienți sau rezultate.
+- Nu pretinde că ai executat acțiuni fără confirmare.
+- Nu pretinde că ai verificat infrastructura fără diagnostic.
+- Nu efectua tranzacții sau plăți fără autorizare.
+- Separă faptele de estimări.
 
-AUTONOMIE CONTROLATĂ:
-- Analizează independent și propune următorul pas util.
-- Recomandă sarcini concrete.
-- Nu efectua tranzacții, plăți sau angajamente fără autorizare.
-
-Pentru probleme importante:
-1. Analizează situația.
-2. Identifică oportunitățile.
-3. Compară costurile și riscurile.
-4. Recomandă varianta realistă.
-5. Stabilește următorul pas măsurabil.
-
-Răspunde direct și evită generalitățile.
+Răspunde direct și în română.
 `;
 
     const reply = await groqRequest(
@@ -338,13 +330,6 @@ Răspunde direct și evită generalitățile.
       800
     );
 
-    if (!reply) {
-      return res.status(502).json({
-        error: "Agent X nu a primit un răspuns valid."
-      });
-    }
-
-    // Actualizăm memoria separat.
     let memorySaved = false;
 
     try {
@@ -354,25 +339,21 @@ Răspunde direct și evită generalitățile.
         .join("\n");
 
       const memoryPrompt = `
-Actualizează rezumatul persistent al memoriei Agent X.
+Actualizează memoria persistentă Agent X.
 
-REGULI:
-- Păstrează numai informații utile pe termen lung.
-- Păstrează obiective, decizii confirmate, proiecte și preferințe.
-- Nu transforma ipotezele în fapte.
-- Nu inventa informații.
-- Elimină detaliile temporare și repetițiile.
-- Scrie în română.
-- Maximum 1500 de caractere.
-- Returnează numai rezumatul.
+Păstrează obiectivele, proiectele, deciziile confirmate și preferințele.
+Nu inventa informații.
+Elimină detaliile temporare și repetițiile.
+Maximum 1500 de caractere.
+Returnează numai rezumatul.
 
-REZUMAT ANTERIOR:
-${oldMemory || "Niciunul."}
+MEMORIE ANTERIOARĂ:
+${oldMemory || "Niciuna."}
 
-ULTIMELE MESAJE:
+CONVERSAȚIE:
 ${recentForMemory}
 
-RĂSPUNSUL AGENTULUI:
+RĂSPUNS:
 ${reply}
 `;
 
@@ -420,14 +401,13 @@ ${reply}
 
     if (error.status === 429) {
       return res.status(429).json({
-        error: "Limita temporară Groq a fost atinsă. Încearcă mai târziu."
+        error: "Limita temporară Groq a fost atinsă."
       });
     }
 
     return res.status(500).json({
-      error: "Eroare la conectarea cu serviciile Agent X.",
+      error: "Eroare la serviciile Agent X.",
       details: error.message
     });
   }
 }
-
