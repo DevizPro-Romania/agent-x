@@ -1,3 +1,4 @@
+
 import admin from "firebase-admin";
 
 // ==========================================
@@ -23,7 +24,7 @@ function getFirebaseAdmin() {
 }
 
 // ==========================================
-// 2. GROQ - PLANIFICARE AI
+// 2. GROQ AI
 // ==========================================
 
 async function askGroq(apiKey, prompt) {
@@ -33,7 +34,7 @@ async function askGroq(apiKey, prompt) {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        "Authorization": `Bearer ${apiKey}`
+        Authorization: `Bearer ${apiKey}`
       },
       body: JSON.stringify({
         model: "openai/gpt-oss-120b",
@@ -44,22 +45,21 @@ async function askGroq(apiKey, prompt) {
 Ești AGENT X, manager AI pentru dezvoltarea unei afaceri.
 
 Vorbești exclusiv în limba română.
-Analizezi obiectivele și creezi sarcini concrete.
 Nu inventezi clienți, venituri, statistici sau rezultate.
 Nu pretinzi că ai executat acțiuni externe.
+Nu faci plăți și nu semnezi contracte.
 Nu recomanzi cheltuieli fără justificare.
 Separi faptele de estimări.
 
-Răspunzi exclusiv cu un obiect JSON valid.
-Nu folosești Markdown sau blocuri de cod.
-Structura obligatorie:
+Răspunzi exclusiv cu JSON valid, fără Markdown.
 
+Structură obligatorie:
 {
-  "report": "Raportul zilnic complet în limba română",
+  "report": "Raportul zilnic",
   "tasks": [
     {
       "title": "Titlul sarcinii",
-      "description": "Ce trebuie făcut concret",
+      "description": "Descriere concretă",
       "objective": "Obiectivul asociat",
       "priority": "high",
       "expectedResult": "Rezultatul așteptat"
@@ -67,11 +67,10 @@ Structura obligatorie:
   ]
 }
 
-Generează maximum 3 sarcini.
-Prioritatea poate fi high, medium sau low.
-Nu inventa resurse disponibile.
-Sarcinile trebuie să fie realiste și să nu presupună
-că ai acces la conturi sau servicii neconectate.
+Maximum 3 sarcini.
+Prioritatea: high, medium sau low.
+Dacă nu există sarcini noi justificate, returnează tasks: [].
+Nu duplica sarcinile existente.
 `
           },
           {
@@ -79,9 +78,8 @@ că ai acces la conturi sau servicii neconectate.
             content: prompt
           }
         ],
-        max_completion_tokens: 4000,
-        reasoning_effort: "low",
-        temperature: 0.3
+        max_completion_tokens: 8192,
+        reasoning_effort: "low"
       })
     }
   );
@@ -93,17 +91,22 @@ că ai acces la conturi sau servicii neconectate.
   try {
     data = JSON.parse(raw);
   } catch {
-    throw new Error("Răspuns invalid primit de la Groq.");
+    throw new Error("Groq a returnat un răspuns invalid.");
   }
 
   if (!response.ok) {
-    throw new Error(data.error?.message || "Eroare Groq.");
+    throw new Error(
+      data.error?.message || `Eroare Groq: ${response.status}`
+    );
   }
 
-  const content = data.choices?.[0]?.message?.content?.trim();
+  const choice = data.choices?.[0];
+  const content = choice?.message?.content?.trim();
 
   if (!content) {
-    throw new Error("Groq nu a returnat un plan.");
+    throw new Error(
+      `Groq nu a returnat text. finish_reason: ${choice?.finish_reason || "necunoscut"}`
+    );
   }
 
   let result;
@@ -125,20 +128,24 @@ că ai acces la conturi sau servicii neconectate.
     typeof result.report !== "string" ||
     !Array.isArray(result.tasks)
   ) {
-    throw new Error("Structura planului AI este invalidă.");
+    throw new Error("Structura răspunsului AI este invalidă.");
   }
 
   return result;
 }
 
 // ==========================================
-// 3. VALIDARE SARCINI
+// 3. VALIDAREA SARCINILOR
 // ==========================================
 
 function validateTasks(tasks) {
-  return tasks.slice(0, 3).map((task, index) => {
-    const priorities = ["high", "medium", "low"];
+  if (!Array.isArray(tasks)) {
+    throw new Error("Lista de sarcini AI este invalidă.");
+  }
 
+  const priorities = ["high", "medium", "low"];
+
+  return tasks.slice(0, 3).map((task, index) => {
     const title = String(task.title || "").trim();
     const description = String(task.description || "").trim();
 
@@ -148,15 +155,13 @@ function validateTasks(tasks) {
       );
     }
 
-    const priority = priorities.includes(task.priority)
-      ? task.priority
-      : "medium";
-
     return {
       title: title.slice(0, 200),
       description: description.slice(0, 1500),
       objective: String(task.objective || "").slice(0, 500),
-      priority,
+      priority: priorities.includes(task.priority)
+        ? task.priority
+        : "medium",
       expectedResult: String(
         task.expectedResult || ""
       ).slice(0, 1000)
@@ -164,8 +169,15 @@ function validateTasks(tasks) {
   });
 }
 
+function normalizeTitle(value) {
+  return String(value || "")
+    .trim()
+    .toLowerCase()
+    .replace(/\s+/g, " ");
+}
+
 // ==========================================
-// 4. AGENT ZILNIC
+// 4. AGENTUL ZILNIC
 // ==========================================
 
 async function runDailyAgent(app, uid, apiKey) {
@@ -184,40 +196,49 @@ async function runDailyAgent(app, uid, apiKey) {
     .doc(dateKey);
 
   // Protecție împotriva rulărilor duplicate.
+  // O rulare blocată de peste 30 de minute poate fi reluată.
 
-  const alreadyRunning = await db.runTransaction(
-    async transaction => {
-      const snapshot = await transaction.get(runRef);
+  const lock = await db.runTransaction(async transaction => {
+    const snapshot = await transaction.get(runRef);
 
-      if (
-        snapshot.exists &&
-        ["running", "completed"].includes(
-          snapshot.data().status
-        )
-      ) {
-        return true;
+    if (snapshot.exists) {
+      const previous = snapshot.data();
+
+      if (previous.status === "completed") {
+        return { skipped: true };
       }
 
-      transaction.set(runRef, {
-        status: "running",
-        startedAt: admin.firestore.FieldValue.serverTimestamp(),
-        date: dateKey
-      });
+      if (previous.status === "running") {
+        const startedAt = Number(previous.startedAtMs || 0);
+        const age = Date.now() - startedAt;
 
-      return false;
+        if (startedAt && age < 30 * 60 * 1000) {
+          return { skipped: true };
+        }
+      }
     }
-  );
 
-  if (alreadyRunning) {
+    transaction.set(runRef, {
+      status: "running",
+      date: dateKey,
+      startedAtMs: Date.now(),
+      startedAt: admin.firestore.FieldValue.serverTimestamp(),
+      updatedAt: admin.firestore.FieldValue.serverTimestamp()
+    }, { merge: true });
+
+    return { skipped: false };
+  });
+
+  if (lock.skipped) {
     return {
       uid,
       status: "skipped",
-      reason: "Automatizarea zilei există deja."
+      reason: "Automatizarea zilei a fost deja executată sau este în curs."
     };
   }
 
   try {
-    // Citim memoria.
+    // CITIRE WORKSPACE
 
     const workspaceSnapshot = await workspaceRef.get();
 
@@ -225,17 +246,29 @@ async function runDailyAgent(app, uid, apiKey) {
       ? workspaceSnapshot.data()
       : {};
 
+    // MEMORIE
+
     const memory =
       typeof workspace.memorySummary === "string"
-        ? workspace.memorySummary.slice(0, 1800)
-        : "Nu există memorie salvată.";
+        ? workspace.memorySummary.slice(0, 2500)
+        : "Nu există memorySummary salvat în workspace.";
 
-    // Citim obiectivele active.
+    // SARCINILE DIN INTERFAȚA 0.7
+
+    const interfaceTasks = Array.isArray(workspace.tasks)
+      ? workspace.tasks
+      : [];
+
+    const pendingInterfaceTasks = interfaceTasks
+      .filter(task => task && task.done !== true)
+      .slice(0, 30);
+
+    // OBIECTIVE ACTIVE
 
     const goalsSnapshot = await workspaceRef
       .collection("goals")
       .where("status", "==", "active")
-      .limit(50)
+      .limit(30)
       .get();
 
     const goals = goalsSnapshot.docs.map(doc => ({
@@ -243,37 +276,48 @@ async function runDailyAgent(app, uid, apiKey) {
       ...doc.data()
     }));
 
-    const goalsText = goals.length
-      ? goals.map(goal =>
-          `- ${goal.title} | Progres: ${goal.progress || 0}% | Note: ${goal.notes || "Fără note"}`
-        ).join("\n")
-      : "Nu există obiective active.";
+    // SARCINI DIN COLECȚIA AGENT_TASKS
 
-    // Citim sarcinile încă neterminate.
-
-    const pendingSnapshot = await workspaceRef
+    const agentTasksSnapshot = await workspaceRef
       .collection("agent_tasks")
       .where("status", "in", ["planned", "in_progress"])
       .limit(30)
       .get();
 
-    const pendingTasks = pendingSnapshot.docs.map(doc => ({
+    const agentTasks = agentTasksSnapshot.docs.map(doc => ({
       id: doc.id,
-      title: doc.data().title,
-      status: doc.data().status,
-      priority: doc.data().priority
+      ...doc.data()
     }));
 
-    const pendingText = pendingTasks.length
-      ? pendingTasks.map(task =>
+    const goalsText = goals.length
+      ? goals.map(goal =>
+          `- ${goal.title || "Obiectiv fără titlu"} | Progres: ${goal.progress || 0}% | Note: ${goal.notes || ""}`
+        ).join("\n")
+      : "Nu există obiective active în colecția goals.";
+
+    const interfaceTasksText = pendingInterfaceTasks.length
+      ? pendingInterfaceTasks.map(task =>
+          `- ${task.text || task.title || "Sarcină"}`
+        ).join("\n")
+      : "Nu există sarcini neterminate în interfață.";
+
+    const agentTasksText = agentTasks.length
+      ? agentTasks.map(task =>
           `- ${task.title} | Stare: ${task.status} | Prioritate: ${task.priority}`
         ).join("\n")
-      : "Nu există sarcini în așteptare.";
+      : "Nu există sarcini active în agent_tasks.";
 
-    // Construim cererea pentru AI.
+    // PROMPT AI
 
     const prompt = `
 Data: ${dateKey}
+
+OBIECTIVUL PRINCIPAL:
+Dezvoltarea unei afaceri legal, fără investiție inițială.
+
+ȚINTA FINANCIARĂ PE TERMEN LUNG:
+1.000.000 EUR.
+Aceasta este o țintă, nu un venit realizat.
 
 MEMORIA AGENTULUI:
 ${memory}
@@ -281,25 +325,30 @@ ${memory}
 OBIECTIVE ACTIVE:
 ${goalsText}
 
-SARCINI NETERMІNATE:
-${pendingText}
+SARCINI EXISTENTE ÎN INTERFAȚA AGENT X:
+${interfaceTasksText}
+
+SARCINI EXISTENTE ÎN CLOUD:
+${agentTasksText}
 
 MISIUNE:
 
-1. Analizează obiectivele și memoria.
-2. Verifică sarcinile încă neterminate.
-3. Nu crea duplicate inutile.
-4. Generează un raport zilnic realist.
-5. Creează maximum 3 sarcini noi, concrete și prioritizate.
-6. Dacă nu există o sarcină nouă justificată, returnează tasks: [].
-7. Nu considera o sarcină terminată doar pentru că ai recomandat-o.
-8. Nu pretinde că ai contactat clienți, ai căutat pe internet
-   sau ai efectuat plăți.
+1. Analizează obiectivul principal și memoria.
+2. Verifică toate sarcinile neterminate.
+3. Identifică următorul pas realist pentru dezvoltarea afacerii.
+4. Nu crea sarcini duplicate.
+5. Creează maximum 3 sarcini noi.
+6. Dacă nu există o sarcină justificată, returnează tasks: [].
+7. Nu considera sarcinile terminate fără confirmare.
+8. Nu inventa clienți, contracte sau venituri.
+9. Nu efectua plăți, nu semna contracte și nu contacta persoane.
+10. Nu presupune că ai acces la servicii neconectate.
 
 Raportul trebuie să includă:
 - Situația obiectivelor.
+- Sarcinile existente.
 - Prioritatea principală.
-- Acțiunile recomandate.
+- Pașii recomandați.
 - Resursele lipsă.
 - Riscurile.
 - Recomandarea pentru dezvoltarea afacerii.
@@ -309,26 +358,50 @@ Returnează JSON-ul cerut.
 
     const aiResult = await askGroq(apiKey, prompt);
 
-    const tasks = validateTasks(aiResult.tasks);
+    const proposedTasks = validateTasks(aiResult.tasks);
 
-    // Salvăm raportul zilnic.
+    // ELIMINARE DUPLICATE EVIDENTE
 
-    await workspaceRef
-      .collection("daily_reports")
-      .doc(dateKey)
-      .set({
-        date: dateKey,
-        report: aiResult.report,
-        goalsCount: goals.length,
-        tasksCreated: tasks.length,
-        createdAt: admin.firestore.FieldValue.serverTimestamp()
-      });
+    const existingTitles = new Set([
+      ...pendingInterfaceTasks.map(task =>
+        normalizeTitle(task.text || task.title)
+      ),
+      ...agentTasks.map(task =>
+        normalizeTitle(task.title)
+      )
+    ]);
 
-    // Salvăm sarcinile separat, în cloud.
+    const newTasks = proposedTasks.filter(task => {
+      const title = normalizeTitle(task.title);
+
+      if (existingTitles.has(title)) {
+        return false;
+      }
+
+      existingTitles.add(title);
+      return true;
+    });
+
+    const now = new Date().toISOString();
+
+    // PREGĂTIRE SARCINI PENTRU INTERFAȚA 0.7
+
+    const interfaceTasksToSave = newTasks.map(task => ({
+      text: task.title,
+      done: false,
+      description: task.description,
+      objective: task.objective,
+      priority: task.priority,
+      expectedResult: task.expectedResult,
+      source: "daily_agent",
+      createdAt: now
+    }));
+
+    // SALVARE ÎN FIRESTORE
 
     const batch = db.batch();
 
-    tasks.forEach((task, index) => {
+    newTasks.forEach((task, index) => {
       const taskRef = workspaceRef
         .collection("agent_tasks")
         .doc(`${dateKey}_${index + 1}`);
@@ -343,29 +416,59 @@ Returnează JSON-ul cerut.
       });
     });
 
+    // Adăugăm sarcinile și în workspace.tasks,
+    // pentru ca interfața existentă să le poată afișa.
+
+    if (interfaceTasksToSave.length) {
+      batch.set(workspaceRef, {
+        tasks: admin.firestore.FieldValue.arrayUnion(
+          ...interfaceTasksToSave
+        )
+      }, { merge: true });
+    }
+
+    // RAPORT ZILNIC
+
+    const reportRef = workspaceRef
+      .collection("daily_reports")
+      .doc(dateKey);
+
+    batch.set(reportRef, {
+      date: dateKey,
+      report: aiResult.report.slice(0, 12000),
+      goalsCount: goals.length,
+      pendingInterfaceTasksCount: pendingInterfaceTasks.length,
+      pendingAgentTasksCount: agentTasks.length,
+      tasksCreated: newTasks.length,
+      createdAt: admin.firestore.FieldValue.serverTimestamp()
+    });
+
+    // JURNAL ACTIVITATE
+
+    const activityRef = workspaceRef
+      .collection("activity_log")
+      .doc();
+
+    batch.set(activityRef, {
+      type: "automatic_daily_execution_plan",
+      date: dateKey,
+      goalsCount: goals.length,
+      tasksCreated: newTasks.length,
+      pendingTasksCount:
+        pendingInterfaceTasks.length + agentTasks.length,
+      result: aiResult.report.slice(0, 1800),
+      createdAt: admin.firestore.FieldValue.serverTimestamp()
+    });
+
     await batch.commit();
 
-    // Jurnal de activitate.
-
-    await workspaceRef
-      .collection("activity_log")
-      .add({
-        type: "automatic_daily_execution_plan",
-        date: dateKey,
-        goalsCount: goals.length,
-        tasksCreated: tasks.length,
-        pendingTasksCount: pendingTasks.length,
-        result: aiResult.report.slice(0, 1800),
-        createdAt: admin.firestore.FieldValue.serverTimestamp()
-      });
-
-    // Confirmăm finalizarea ciclului.
+    // CONFIRMARE RULARE
 
     await runRef.set({
       status: "completed",
       date: dateKey,
       goalsCount: goals.length,
-      tasksCreated: tasks.length,
+      tasksCreated: newTasks.length,
       completedAt: admin.firestore.FieldValue.serverTimestamp()
     }, { merge: true });
 
@@ -374,14 +477,16 @@ Returnează JSON-ul cerut.
       status: "completed",
       date: dateKey,
       goalsCount: goals.length,
-      tasksCreated: tasks.length,
-      pendingTasksCount: pendingTasks.length
+      pendingTasksCount:
+        pendingInterfaceTasks.length + agentTasks.length,
+      tasksCreated: newTasks.length
     };
 
   } catch (error) {
     await runRef.set({
       status: "failed",
-      error: error.message,
+      date: dateKey,
+      error: String(error.message || error).slice(0, 1500),
       failedAt: admin.firestore.FieldValue.serverTimestamp()
     }, { merge: true });
 
@@ -428,6 +533,7 @@ export default async function handler(req, res) {
     return res.status(200).json({
       ok: true,
       agent: "AGENT X",
+      version: "0.8",
       task: "daily_execution_planner",
       result
     });
