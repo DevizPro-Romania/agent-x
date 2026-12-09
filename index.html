@@ -1,36 +1,41 @@
+
 <!DOCTYPE html>
 <html lang="ro">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Agent X 0.6</title>
+<title>AGENT X 0.7</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#0b1020;color:#edf2ff;font-family:Arial,sans-serif}
 header{padding:24px 18px;background:#131c32;border-bottom:1px solid #293650}
 h1{margin:0;color:#55d6a5;font-size:30px}
 header p,.muted,.status,small{color:#aab8d0}
-main{padding:16px;max-width:850px;margin:auto}
+main{padding:16px;max-width:900px;margin:auto}
 .card{background:#151f35;border:1px solid #293650;border-radius:14px;padding:17px;margin-bottom:15px}
 h2{font-size:18px;margin-top:0}
 h3{font-size:16px}
 .number{font-size:28px;font-weight:bold;color:#55d6a5}
 input,textarea,select{width:100%;padding:12px;border-radius:8px;border:1px solid #40516e;background:#0b1020;color:white;margin:7px 0}
-button{background:#55d6a5;color:#07130f;border:0;padding:12px 16px;border-radius:8px;font-weight:bold;cursor:pointer;margin-top:7px}
+button{background:#55d6a5;color:#07130f;border:0;padding:12px 16px;border-radius:8px;font-weight:bold;cursor:pointer;margin:5px 3px 5px 0}
 button.secondary{background:#293650;color:white}
+button.danger{background:#8d3949;color:white}
 button:disabled{opacity:.5;cursor:wait}
-.item{padding:10px 0;border-bottom:1px solid #293650;overflow-wrap:anywhere}
+.item{padding:12px 0;border-bottom:1px solid #293650;overflow-wrap:anywhere}
 .result{background:#0b1020;border:1px solid #40516e;border-radius:8px;padding:12px;margin-top:10px;line-height:1.6}
 .chatbox{background:#0b1020;border:1px solid #40516e;border-radius:10px;padding:12px;margin:12px 0;max-height:420px;overflow-y:auto}
 .message{padding:12px;margin:9px 0;border-radius:10px;line-height:1.5;overflow-wrap:anywhere;white-space:pre-wrap}
 .message.user{background:#203b3a;margin-left:12%}
 .message.assistant{background:#202d48;margin-right:8%}
-.message.error{background:#482a35}
-.message strong{display:block;color:#55d6a5;margin-bottom:5px}
 .status{font-size:13px}
 footer{text-align:center;color:#71819d;padding:20px;font-size:12px}
 .auth-status{padding:10px;background:#0b1020;border-radius:8px;margin:10px 0;overflow-wrap:anywhere}
 .hidden{display:none}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}
+.stat{background:#0b1020;border:1px solid #293650;border-radius:9px;padding:12px}
+.stat strong{display:block;color:#55d6a5;font-size:21px;margin-top:5px}
+.tag{display:inline-block;background:#293650;border-radius:6px;padding:4px 8px;font-size:12px;margin:3px 0}
+.actions{display:flex;flex-wrap:wrap;gap:5px}
 </style>
 </head>
 <body>
@@ -65,7 +70,7 @@ footer{text-align:center;color:#71819d;padding:20px;font-size:12px}
 </div>
 
 <div class="card">
-<h2>🚀 AGENT X 0.6</h2>
+<h2>🚀 AGENT X 0.7</h2>
 <p><span style="color:#55d6a5">● Activ</span></p>
 <p class="muted">Business Intelligence – AI conectat la Groq</p>
 <div class="number">1.000.000 €</div>
@@ -74,8 +79,79 @@ footer{text-align:center;color:#71819d;padding:20px;font-size:12px}
 <p id="memoryStatus" class="status">● Memoria inteligentă va fi verificată la prima comandă</p>
 </div>
 
+<!-- MODUL COMERCIAL -->
+
 <div class="card">
-<h2>💼 BUSINESS INTELLIGENCE</h2>
+<h2>💼 MODUL COMERCIAL 1.0</h2>
+<p class="muted">Gestionează clienții, comenzile, plățile și livrările.</p>
+
+<div class="grid">
+<div class="stat">Clienți înregistrați<strong id="totalClients">0</strong></div>
+<div class="stat">Comenzi înregistrate<strong id="totalOrders">0</strong></div>
+<div class="stat">Valoare totală comenzi<strong id="ordersValue">0,00 €</strong></div>
+<div class="stat">Încasări confirmate<strong id="ordersPaid">0,00 €</strong></div>
+<div class="stat">Rest de încasat<strong id="ordersDue">0,00 €</strong></div>
+</div>
+</div>
+
+<div class="card">
+<h2>👥 REGISTRU CLIENȚI</h2>
+<p class="muted">Adaugă și păstrează datele de contact ale clienților.</p>
+
+<input id="clientName" placeholder="Nume client / Firmă *">
+<input id="clientPhone" type="tel" placeholder="Telefon">
+<input id="clientEmail" type="email" placeholder="Adresă email">
+<textarea id="clientNotes" rows="2" placeholder="Observații despre client"></textarea>
+<button onclick="addClient()">➕ Salvează clientul</button>
+
+<h3>Clienți înregistrați</h3>
+<input id="clientSearch" placeholder="Caută client..." oninput="renderClients()">
+<div id="clientList"></div>
+</div>
+
+<div class="card">
+<h2>📦 REGISTRU COMENZI</h2>
+<p class="muted">Înregistrează serviciile sau produsele comandate de clienți.</p>
+
+<label>Client *</label>
+<select id="orderClient">
+<option value="">Selectează clientul</option>
+</select>
+
+<input id="orderTitle" placeholder="Serviciu / Produs / Descriere comandă *">
+<input id="orderValue" type="number" min="0" step="0.01" placeholder="Valoare totală (€) *">
+<input id="orderAdvance" type="number" min="0" step="0.01" placeholder="Sumă deja încasată (€)">
+<label>Termen de finalizare</label>
+<input id="orderDeadline" type="date">
+
+<label>Status comandă</label>
+<select id="orderStatus">
+<option value="Nouă">Nouă</option>
+<option value="În lucru">În lucru</option>
+<option value="Finalizată">Finalizată</option>
+<option value="Livrată">Livrată</option>
+<option value="Anulată">Anulată</option>
+</select>
+
+<label>Status plată</label>
+<select id="orderPayment">
+<option value="Neplătită">Neplătită</option>
+<option value="Avans achitat">Avans achitat</option>
+<option value="Achitată integral">Achitată integral</option>
+</select>
+
+<textarea id="orderNotes" rows="2" placeholder="Observații despre comandă"></textarea>
+<button onclick="addOrder()">➕ Înregistrează comanda</button>
+
+<h3>Comenzi înregistrate</h3>
+<input id="orderSearch" placeholder="Caută comandă sau client..." oninput="renderOrders()">
+<div id="orderList"></div>
+</div>
+
+<!-- BUSINESS INTELLIGENCE -->
+
+<div class="card">
+<h2>📊 BUSINESS INTELLIGENCE</h2>
 <p class="muted">Analizează o oportunitate de afaceri.</p>
 <input id="businessName" placeholder="Numele afacerii sau ideii">
 <textarea id="businessDescription" rows="3" placeholder="Descrie ideea de afacere..."></textarea>
@@ -93,6 +169,8 @@ footer{text-align:center;color:#71819d;padding:20px;font-size:12px}
 <div id="businessHistory"></div>
 </div>
 
+<!-- FINANCE -->
+
 <div class="card">
 <h2>💶 FINANCE 1.0</h2>
 <div class="item">Venituri totale: <strong id="financeIncome">0,00 €</strong></div>
@@ -106,6 +184,8 @@ footer{text-align:center;color:#71819d;padding:20px;font-size:12px}
 <div id="financeHistory"></div>
 </div>
 
+<!-- CAPITAL -->
+
 <div class="card">
 <h2>🎯 Obiectiv financiar</h2>
 <label>Capital obținut (€)</label>
@@ -113,6 +193,8 @@ footer{text-align:center;color:#71819d;padding:20px;font-size:12px}
 <button onclick="saveCapital()">Salvează progresul</button>
 <p id="progress">Progres: 0%</p>
 </div>
+
+<!-- KRAKEN -->
 
 <div class="card">
 <h2>₿ Portofoliu Kraken</h2>
@@ -133,6 +215,8 @@ footer{text-align:center;color:#71819d;padding:20px;font-size:12px}
 <div class="item">⚙️ Evolution – Îmbunătățire controlată</div>
 </div>
 
+<!-- CHAT -->
+
 <div class="card">
 <h2>🧠 CONVERSAȚIE CU AGENT X</h2>
 <p class="muted">Conversațiile se salvează local și, după conectare, în cloud.</p>
@@ -151,7 +235,7 @@ footer{text-align:center;color:#71819d;padding:20px;font-size:12px}
 
 </main>
 
-<footer>AGENT X © 2026 | Versiunea 0.6 – Cloud Memory</footer>
+<footer>AGENT X © 2026 | Versiunea 0.7 – Modul Comercial</footer>
 
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
@@ -186,6 +270,8 @@ let capital = get("ax_capital", 0);
 let transactions = get("ax_finance", []);
 let businessHistory = get("ax_business", []);
 let chatMessages = get("ax_chat", []);
+let clients = get("ax_clients", []);
+let orders = get("ax_orders", []);
 
 let currentUser = null;
 let cloudReady = false;
@@ -227,6 +313,8 @@ function getWorkspace() {
     transactions,
     businessHistory,
     chatMessages,
+    clients,
+    orders,
     updatedAt: firebase.firestore.FieldValue.serverTimestamp()
   };
 }
@@ -256,6 +344,8 @@ function loadWorkspace(data) {
   transactions = Array.isArray(data.transactions) ? data.transactions : [];
   businessHistory = Array.isArray(data.businessHistory) ? data.businessHistory : [];
   chatMessages = Array.isArray(data.chatMessages) ? data.chatMessages : [];
+  clients = Array.isArray(data.clients) ? data.clients : [];
+  orders = Array.isArray(data.orders) ? data.orders : [];
 
   localStorage.setItem("ax_tasks", JSON.stringify(tasks));
   localStorage.setItem("ax_logs", JSON.stringify(logs));
@@ -263,6 +353,8 @@ function loadWorkspace(data) {
   localStorage.setItem("ax_finance", JSON.stringify(transactions));
   localStorage.setItem("ax_business", JSON.stringify(businessHistory));
   localStorage.setItem("ax_chat", JSON.stringify(chatMessages));
+  localStorage.setItem("ax_clients", JSON.stringify(clients));
+  localStorage.setItem("ax_orders", JSON.stringify(orders));
 
   document.getElementById("capital").value = capital;
   updateProgress();
@@ -374,7 +466,7 @@ auth.onAuthStateChanged(async user => {
 // SIGURANȚĂ TEXT
 
 function escapeText(value) {
-  return String(value).replace(/[&<>"']/g, c => ({
+  return String(value ?? "").replace(/[&<>"']/g, c => ({
     "&":"&amp;",
     "<":"&lt;",
     ">":"&gt;",
@@ -383,11 +475,300 @@ function escapeText(value) {
   }[c]));
 }
 
+function euro(value) {
+  return (Number(value) || 0).toLocaleString("ro-RO", {
+    minimumFractionDigits:2,
+    maximumFractionDigits:2
+  }) + " €";
+}
+
+function makeId() {
+  return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+}
+
 function log(message) {
   logs.unshift(new Date().toLocaleString("ro-RO") + " – " + message);
   logs = logs.slice(0, 30);
   save("ax_logs", logs);
+  renderLogs();
+}
+
+// REGISTRU CLIENȚI
+
+function addClient() {
+  const name = document.getElementById("clientName").value.trim();
+  const phone = document.getElementById("clientPhone").value.trim();
+  const email = document.getElementById("clientEmail").value.trim();
+  const notes = document.getElementById("clientNotes").value.trim();
+
+  if (!name) {
+    alert("Introdu numele clientului.");
+    return;
+  }
+
+  clients.unshift({
+    id: makeId(),
+    name,
+    phone,
+    email,
+    notes,
+    createdAt: new Date().toISOString()
+  });
+
+  save("ax_clients", clients);
+
+  document.getElementById("clientName").value = "";
+  document.getElementById("clientPhone").value = "";
+  document.getElementById("clientEmail").value = "";
+  document.getElementById("clientNotes").value = "";
+
+  log("Client nou înregistrat: " + name);
   render();
+}
+
+function deleteClient(id) {
+  const client = clients.find(c => c.id === id);
+  if (!client) return;
+
+  if (orders.some(o => o.clientId === id)) {
+    alert("Acest client are comenzi înregistrate. Nu îl poți șterge până nu gestionezi comenzile asociate.");
+    return;
+  }
+
+  if (!confirm("Ștergi clientul " + client.name + "?")) return;
+
+  clients = clients.filter(c => c.id !== id);
+  save("ax_clients", clients);
+  log("Client șters: " + client.name);
+  render();
+}
+
+function renderClients() {
+  const search = (document.getElementById("clientSearch")?.value || "").toLowerCase();
+
+  const filtered = clients.filter(c =>
+    [c.name, c.phone, c.email, c.notes]
+      .some(v => String(v || "").toLowerCase().includes(search))
+  );
+
+  document.getElementById("clientList").innerHTML = filtered.length
+    ? filtered.map(c => `
+      <div class="item">
+        <strong>${escapeText(c.name)}</strong><br>
+        ${c.phone ? "📞 " + escapeText(c.phone) + "<br>" : ""}
+        ${c.email ? "✉️ " + escapeText(c.email) + "<br>" : ""}
+        ${c.notes ? "<small>" + escapeText(c.notes) + "</small><br>" : ""}
+        <small>Adăugat: ${escapeText(new Date(c.createdAt).toLocaleDateString("ro-RO"))}</small>
+        <div class="actions">
+          <button class="danger" onclick="deleteClient('${c.id}')">Șterge client</button>
+        </div>
+      </div>
+    `).join("")
+    : '<p class="muted">Nu există clienți care să corespundă căutării.</p>';
+
+  const select = document.getElementById("orderClient");
+  const selected = select.value;
+
+  select.innerHTML = '<option value="">Selectează clientul</option>' +
+    clients.map(c =>
+      `<option value="${escapeText(c.id)}">${escapeText(c.name)}</option>`
+    ).join("");
+
+  if (clients.some(c => c.id === selected)) select.value = selected;
+}
+
+// REGISTRU COMENZI
+
+function addOrder() {
+  const clientId = document.getElementById("orderClient").value;
+  const title = document.getElementById("orderTitle").value.trim();
+  const value = Number(document.getElementById("orderValue").value);
+  const advance = Number(document.getElementById("orderAdvance").value || 0);
+  const deadline = document.getElementById("orderDeadline").value;
+  const status = document.getElementById("orderStatus").value;
+  const payment = document.getElementById("orderPayment").value;
+  const notes = document.getElementById("orderNotes").value.trim();
+
+  if (!clientId) {
+    alert("Selectează clientul.");
+    return;
+  }
+
+  if (!title || !Number.isFinite(value) || value <= 0) {
+    alert("Completează descrierea și o valoare validă.");
+    return;
+  }
+
+  if (!Number.isFinite(advance) || advance < 0 || advance > value) {
+    alert("Avansul trebuie să fie între 0 și valoarea comenzii.");
+    return;
+  }
+
+  const client = clients.find(c => c.id === clientId);
+  if (!client) {
+    alert("Clientul selectat nu mai există.");
+    return;
+  }
+
+  let amountPaid = advance;
+  if (payment === "Achitată integral") amountPaid = value;
+  if (payment === "Neplătită") amountPaid = 0;
+
+  orders.unshift({
+    id: makeId(),
+    clientId,
+    clientName: client.name,
+    title,
+    value,
+    amountPaid,
+    deadline,
+    status,
+    payment: amountPaid >= value ? "Achitată integral" :
+      amountPaid > 0 ? "Avans achitat" : "Neplătită",
+    notes,
+    createdAt: new Date().toISOString()
+  });
+
+  save("ax_orders", orders);
+
+  document.getElementById("orderTitle").value = "";
+  document.getElementById("orderValue").value = "";
+  document.getElementById("orderAdvance").value = "";
+  document.getElementById("orderDeadline").value = "";
+  document.getElementById("orderStatus").value = "Nouă";
+  document.getElementById("orderPayment").value = "Neplătită";
+  document.getElementById("orderNotes").value = "";
+
+  log("Comandă înregistrată pentru " + client.name + ": " + title);
+  render();
+}
+
+function updateOrderStatus(id, value) {
+  const order = orders.find(o => o.id === id);
+  if (!order) return;
+
+  order.status = value;
+  save("ax_orders", orders);
+  log("Status comandă actualizat: " + order.title + " – " + value);
+  render();
+}
+
+function updateOrderPayment(id, value) {
+  const order = orders.find(o => o.id === id);
+  if (!order) return;
+
+  const total = Number(order.value) || 0;
+
+  if (value === "Achitată integral") {
+    order.amountPaid = total;
+  } else if (value === "Neplătită") {
+    order.amountPaid = 0;
+  } else if (value === "Avans achitat" && Number(order.amountPaid) >= total) {
+    order.amountPaid = 0;
+  }
+
+  order.payment = value;
+  save("ax_orders", orders);
+  log("Plată actualizată pentru comanda: " + order.title);
+  render();
+}
+
+function updateOrderAdvance(id, amount) {
+  const order = orders.find(o => o.id === id);
+  if (!order) return;
+
+  const paid = Number(amount);
+  const total = Number(order.value);
+
+  if (!Number.isFinite(paid) || paid < 0 || paid > total) {
+    alert("Suma încasată trebuie să fie între 0 și valoarea comenzii.");
+    renderOrders();
+    return;
+  }
+
+  order.amountPaid = paid;
+  order.payment = paid >= total ? "Achitată integral" :
+    paid > 0 ? "Avans achitat" : "Neplătită";
+
+  save("ax_orders", orders);
+  log("Încasare actualizată pentru comanda: " + order.title);
+  render();
+}
+
+function deleteOrder(id) {
+  const order = orders.find(o => o.id === id);
+  if (!order) return;
+
+  if (!confirm("Ștergi comanda „" + order.title + "”?")) return;
+
+  orders = orders.filter(o => o.id !== id);
+  save("ax_orders", orders);
+  log("Comandă ștearsă: " + order.title);
+  render();
+}
+
+function renderOrders() {
+  const search = (document.getElementById("orderSearch")?.value || "").toLowerCase();
+
+  const filtered = orders.filter(o =>
+    [o.title, o.clientName, o.status, o.payment]
+      .some(v => String(v || "").toLowerCase().includes(search))
+  );
+
+  document.getElementById("orderList").innerHTML = filtered.length
+    ? filtered.map(o => {
+      const total = Number(o.value) || 0;
+      const paid = Number(o.amountPaid) || 0;
+      const remaining = Math.max(0, total - paid);
+
+      return `
+        <div class="item">
+          <strong>${escapeText(o.title)}</strong><br>
+          <span class="muted">Client: ${escapeText(o.clientName || "Client necunoscut")}</span>
+          <p>Valoare: <strong>${euro(total)}</strong></p>
+          <p>Încasat: ${euro(paid)} | Rest: ${euro(remaining)}</p>
+          <p>
+            <span class="tag">${escapeText(o.status)}</span>
+            <span class="tag">${escapeText(o.payment)}</span>
+          </p>
+          <p class="muted">Termen: ${o.deadline ? escapeText(o.deadline) : "Nespecificat"}</p>
+          ${o.notes ? "<p>" + escapeText(o.notes) + "</p>" : ""}
+          <label>Modifică statusul comenzii</label>
+          <select onchange="updateOrderStatus('${o.id}',this.value)">
+            ${["Nouă","În lucru","Finalizată","Livrată","Anulată"].map(s =>
+              `<option value="${s}" ${o.status === s ? "selected" : ""}>${s}</option>`
+            ).join("")}
+          </select>
+          <label>Modifică plata</label>
+          <select onchange="updateOrderPayment('${o.id}',this.value)">
+            ${["Neplătită","Avans achitat","Achitată integral"].map(s =>
+              `<option value="${s}" ${o.payment === s ? "selected" : ""}>${s}</option>`
+            ).join("")}
+          </select>
+          <label>Sumă efectiv încasată (€)</label>
+          <input type="number" min="0" max="${total}" step="0.01"
+            value="${paid}" id="paid-${o.id}">
+          <button class="secondary" onclick="updateOrderAdvance('${o.id}',document.getElementById('paid-${o.id}').value)">
+            Salvează încasarea
+          </button>
+          <button class="danger" onclick="deleteOrder('${o.id}')">Șterge comanda</button>
+        </div>
+      `;
+    }).join("")
+    : '<p class="muted">Nu există comenzi înregistrate.</p>';
+
+  updateCommercialStats();
+}
+
+function updateCommercialStats() {
+  const total = orders.reduce((s, o) => s + (Number(o.value) || 0), 0);
+  const paid = orders.reduce((s, o) => s + (Number(o.amountPaid) || 0), 0);
+
+  document.getElementById("totalClients").textContent = clients.length;
+  document.getElementById("totalOrders").textContent = orders.length;
+  document.getElementById("ordersValue").textContent = euro(total);
+  document.getElementById("ordersPaid").textContent = euro(paid);
+  document.getElementById("ordersDue").textContent = euro(Math.max(0, total - paid));
 }
 
 // BUSINESS INTELLIGENCE
@@ -422,9 +803,9 @@ function analyzeBusiness() {
 
   document.getElementById("businessResult").innerHTML = `
     <strong>${escapeText(name)}</strong>
-    <p>Profit lunar estimat: <strong>${profit.toFixed(2)} €</strong></p>
+    <p>Profit lunar estimat: <strong>${euro(profit)}</strong></p>
     <p>Marjă estimată: ${margin.toFixed(2)}%</p>
-    <p>Investiție: ${investment.toFixed(2)} €</p>
+    <p>Investiție: ${euro(investment)}</p>
     <p>Risc declarat: ${escapeText(risk)}</p>
     <p>Recuperarea investiției: ${
       recovery === null ? "Nu poate fi estimată fără profit pozitiv" :
@@ -443,7 +824,7 @@ function renderBusinessHistory() {
       <div class="item">
         <strong>${escapeText(b.name)}</strong><br>
         ${escapeText(b.date)} |
-        Profit estimat: ${Number(b.profit).toFixed(2)} € / lună
+        Profit estimat: ${euro(b.profit)} / lună
         <br>
         <button class="secondary" onclick="showBusiness(${i})">Vezi analiza</button>
       </div>
@@ -463,9 +844,9 @@ function showBusiness(i) {
 
   document.getElementById("businessResult").innerHTML = `
     <strong>${escapeText(b.name)}</strong>
-    <p>Profit lunar estimat: ${Number(b.profit).toFixed(2)} €</p>
+    <p>Profit lunar estimat: ${euro(b.profit)}</p>
     <p>Marjă: ${Number(b.margin).toFixed(2)}%</p>
-    <p>Investiție: ${Number(b.investment).toFixed(2)} €</p>
+    <p>Investiție: ${euro(b.investment)}</p>
     <p>Risc declarat: ${escapeText(b.risk)}</p>
     <p>Recuperare estimată: ${
       b.recovery === null ? "Nedeterminată" :
@@ -506,15 +887,15 @@ function renderFinance() {
     .filter(t => t.type === "expense")
     .reduce((sum, t) => sum + Number(t.amount), 0);
 
-  document.getElementById("financeIncome").textContent = income.toFixed(2) + " €";
-  document.getElementById("financeExpenses").textContent = expenses.toFixed(2) + " €";
-  document.getElementById("financeProfit").textContent = (income - expenses).toFixed(2) + " €";
+  document.getElementById("financeIncome").textContent = euro(income);
+  document.getElementById("financeExpenses").textContent = euro(expenses);
+  document.getElementById("financeProfit").textContent = euro(income - expenses);
 
   document.getElementById("financeHistory").innerHTML =
     transactions.map(t => `
       <div class="item">
         ${escapeText(t.date)} – ${escapeText(t.description)}:
-        ${t.type === "income" ? "+" : "-"}${Number(t.amount).toFixed(2)} €
+        ${t.type === "income" ? "+" : "-"}${euro(t.amount)}
       </div>
     `).join("");
 }
@@ -668,7 +1049,7 @@ async function checkKraken() {
     }
 
     status.textContent = "● Conectat la Kraken";
-    capitalElement.textContent = Number(data.totalEUR).toFixed(2) + " €";
+    capitalElement.textContent = euro(data.totalEUR);
 
     details.innerHTML = (data.assets || []).map(asset => `
       <div class="item">
@@ -677,7 +1058,7 @@ async function checkKraken() {
         <br><small>${
           asset.valueEUR == null
             ? "Preț EUR indisponibil"
-            : Number(asset.valueEUR).toFixed(2) + " €"
+            : euro(asset.valueEUR)
         }</small>
       </div>
     `).join("");
@@ -703,7 +1084,7 @@ function finishTask(i) {
 
 // INTERFAȚĂ
 
-function render() {
+function renderTasks() {
   document.getElementById("tasks").innerHTML =
     tasks.map((t, i) => `
       <div class="item">
@@ -713,13 +1094,21 @@ function render() {
         </button>
       </div>
     `).join("");
+}
 
+function renderLogs() {
   document.getElementById("logs").innerHTML =
     logs.map(x => `<div class="item">${escapeText(x)}</div>`).join("");
+}
 
+function render() {
+  renderTasks();
+  renderLogs();
   renderFinance();
   renderBusinessHistory();
   renderChat();
+  renderClients();
+  renderOrders();
 }
 
 // PORNIRE
