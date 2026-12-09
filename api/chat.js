@@ -51,7 +51,7 @@ async function groqRequest(apiKey, messages, maxTokens = 800) {
       body: JSON.stringify({
         model: "openai/gpt-oss-120b",
         messages,
-        max_completion_tokens: maxTokens,
+        max_completion_tokens: Math.max(maxTokens, 1200),
         temperature: 0.4
       })
     }
