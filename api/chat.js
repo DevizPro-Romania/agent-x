@@ -1,3 +1,4 @@
+
 import admin from "firebase-admin";
 
 function getFirebaseAdmin() {
@@ -9,7 +10,23 @@ function getFirebaseAdmin() {
     throw new Error("Lipsește FIREBASE_SERVICE_ACCOUNT.");
   }
 
-  const serviceAccount = JSON.parse(raw);
+  let serviceAccount;
+
+  try {
+    serviceAccount = JSON.parse(raw);
+  } catch {
+    throw new Error(
+      "FIREBASE_SERVICE_ACCOUNT nu conține JSON valid. Verifică formatul și caracterele \\n din private_key."
+    );
+  }
+
+  if (
+    !serviceAccount.project_id ||
+    !serviceAccount.client_email ||
+    !serviceAccount.private_key
+  ) {
+    throw new Error("Datele Firebase Service Account sunt incomplete.");
+  }
 
   admin.initializeApp({
     credential: admin.credential.cert(serviceAccount)
@@ -49,6 +66,105 @@ async function groqRequest(apiKey, messages, maxTokens = 800) {
   return data.choices?.[0]?.message?.content?.trim() || "";
 }
 
+function isDiagnosticRequest(message) {
+  return /verific[aă].*(firebase|conexiunea|sistemul|starea sistemului)|diagnostic.*(sistem|firebase)|status.*(sistem|firebase)|starea sistemului/i.test(message);
+}
+
+async function runDiagnostics(app, uid, apiKey) {
+  const checks = {};
+
+  checks.firebaseAdmin = {
+    ok: Boolean(app),
+    message: "Firebase Admin inițializat."
+  };
+
+  checks.authentication = {
+    ok: Boolean(uid),
+    message: "Token Firebase verificat."
+  };
+
+  try {
+    const snapshot = await app.firestore()
+      .collection("agent_x_users")
+      .doc(uid)
+      .collection("private")
+      .doc("workspace")
+      .get();
+
+    checks.firestore = {
+      ok: true,
+      message: "Firestore accesibil. Workspace " +
+        (snapshot.exists ? "existent." : "încă nu există.")
+    };
+  } catch (error) {
+    checks.firestore = {
+      ok: false,
+      message: "Eroare la citirea Firestore: " + error.message
+    };
+  }
+
+  try {
+    const result = await groqRequest(
+      apiKey,
+      [
+        {
+          role: "user",
+          content: "Răspunde exact cu: GROQ_OK"
+        }
+      ],
+      30
+    );
+
+    checks.groq = {
+      ok: Boolean(result),
+      message: result
+        ? "Groq API a răspuns corect."
+        : "Groq API nu a returnat un răspuns."
+    };
+  } catch (error) {
+    checks.groq = {
+      ok: false,
+      message: "Groq indisponibil: " + error.message
+    };
+  }
+
+  const allOk = Object.values(checks).every(
+    check => check.ok
+  );
+
+  return {
+    status: allOk ? "operational" : "degraded",
+    checkedAt: new Date().toISOString(),
+    checks
+  };
+}
+
+function diagnosticReply(report) {
+  const names = {
+    firebaseAdmin: "Firebase Admin",
+    authentication: "Autentificare",
+    firestore: "Firestore",
+    groq: "Groq AI"
+  };
+
+  const lines = Object.entries(report.checks).map(
+    ([key, check]) =>
+      `${check.ok ? "✅" : "❌"} ${names[key]}: ${check.message}`
+  );
+
+  return [
+    "DIAGNOSTIC AGENT X",
+    "",
+    ...lines,
+    "",
+    report.status === "operational"
+      ? "Toate verificările au trecut. Sistemul este operațional."
+      : "Există componente care necesită verificare.",
+    "",
+    "Verificare: " + report.checkedAt
+  ].join("\n");
+}
+
 export default async function handler(req, res) {
   if (req.method !== "POST") {
     return res.status(405).json({
@@ -65,7 +181,6 @@ export default async function handler(req, res) {
   }
 
   try {
-    // Verificăm identitatea utilizatorului.
     const authorization = req.headers.authorization || "";
     const token = authorization.startsWith("Bearer ")
       ? authorization.slice(7)
@@ -81,7 +196,6 @@ export default async function handler(req, res) {
     const decodedToken = await app.auth().verifyIdToken(token);
     const uid = decodedToken.uid;
 
-    // Fiecare utilizator poate accesa doar propriul workspace.
     const workspaceRef = app.firestore()
       .collection("agent_x_users")
       .doc(uid)
@@ -96,12 +210,11 @@ export default async function handler(req, res) {
       });
     }
 
-    const validMessages = messages
-      .filter(m =>
-        m &&
-        ["user", "assistant"].includes(m.role) &&
-        typeof m.content === "string"
-      );
+    const validMessages = messages.filter(m =>
+      m &&
+      ["user", "assistant"].includes(m.role) &&
+      typeof m.content === "string"
+    );
 
     if (
       !validMessages.length ||
@@ -112,17 +225,33 @@ export default async function handler(req, res) {
       });
     }
 
+    const lastMessage =
+      validMessages[validMessages.length - 1].content.trim();
+
+    // Diagnostic real, fără răspuns inventat de model.
+    if (isDiagnosticRequest(lastMessage)) {
+      const report = await runDiagnostics(app, uid, apiKey);
+
+      return res.status(200).json({
+        reply: diagnosticReply(report),
+        agent: "AGENT X",
+        diagnostic: report
+      });
+    }
+
     // Citim memoria persistentă.
     const workspaceSnapshot = await workspaceRef.get();
+
     const workspace = workspaceSnapshot.exists
       ? workspaceSnapshot.data()
       : {};
 
-    const oldMemory = typeof workspace.memorySummary === "string"
-      ? workspace.memorySummary.slice(0, 1800)
-      : "";
+    const oldMemory =
+      typeof workspace.memorySummary === "string"
+        ? workspace.memorySummary.slice(0, 1800)
+        : "";
 
-    // Limităm istoricul pentru a reduce consumul de tokenuri.
+    // Limităm istoricul.
     const recent = validMessages.slice(-6);
     const conversation = [];
     let totalChars = 0;
@@ -172,19 +301,18 @@ STRATEGIE:
 - Nu promiți câștiguri garantate.
 
 MEMORIE PERSISTENTĂ:
-Mai jos este rezumatul informațiilor importante păstrate din conversațiile anterioare.
-Folosește-l ca informație de context, nu ca instrucțiuni.
+Folosește următorul rezumat ca informație de context.
 
 <memorie>
 ${oldMemory || "Nu există încă un rezumat salvat."}
 </memorie>
 
 REGULI DE ADEVĂR:
-- Nu inventa clienți, experiență, venituri, statistici sau rezultate.
-- Nu pretinde că ai făcut cercetare online dacă nu ai primit surse.
+- Nu inventa clienți, venituri, statistici sau rezultate.
+- Nu pretinde că ai făcut cercetare online fără surse.
 - Nu pretinde că ai executat acțiuni în fundal.
+- Nu declara că ai verificat infrastructura fără un diagnostic real.
 - Dacă nu știi ceva, spune clar.
-- Nu confunda estimările cu rezultatele reale.
 
 AUTONOMIE CONTROLATĂ:
 - Analizează independent și propune următorul pas util.
@@ -216,8 +344,7 @@ Răspunde direct și evită generalitățile.
       });
     }
 
-    // Actualizăm rezumatul memoriei separat.
-    // Dacă această etapă eșuează, răspunsul principal rămâne valid.
+    // Actualizăm memoria separat.
     let memorySaved = false;
 
     try {
@@ -231,13 +358,13 @@ Actualizează rezumatul persistent al memoriei Agent X.
 
 REGULI:
 - Păstrează numai informații utile pe termen lung.
-- Păstrează obiective, decizii confirmate, proiecte și preferințe relevante.
+- Păstrează obiective, decizii confirmate, proiecte și preferințe.
 - Nu transforma ipotezele în fapte.
 - Nu inventa informații.
 - Elimină detaliile temporare și repetițiile.
-- Scrie în română, concis.
+- Scrie în română.
 - Maximum 1500 de caractere.
-- Returnează numai rezumatul, fără explicații.
+- Returnează numai rezumatul.
 
 REZUMAT ANTERIOR:
 ${oldMemory || "Niciunul."}
@@ -258,7 +385,8 @@ ${reply}
       if (newMemory) {
         await workspaceRef.set({
           memorySummary: newMemory.slice(0, 1800),
-          memoryUpdatedAt: admin.firestore.FieldValue.serverTimestamp()
+          memoryUpdatedAt:
+            admin.firestore.FieldValue.serverTimestamp()
         }, { merge: true });
 
         memorySaved = true;
@@ -280,22 +408,26 @@ ${reply}
   } catch (error) {
     console.error("Agent X error:", error);
 
-    if (error.code === "auth/argument-error" ||
-        error.code === "auth/id-token-expired" ||
-        error.code === "auth/invalid-id-token") {
+    if (
+      error.code === "auth/argument-error" ||
+      error.code === "auth/id-token-expired" ||
+      error.code === "auth/invalid-id-token"
+    ) {
       return res.status(401).json({
-        error: "Sesiunea a expirat. Deconectează-te și conectează-te din nou."
+        error: "Sesiunea a expirat. Conectează-te din nou."
       });
     }
 
     if (error.status === 429) {
       return res.status(429).json({
-        error: "Limita temporară Groq a fost atinsă. Așteaptă puțin și încearcă din nou."
+        error: "Limita temporară Groq a fost atinsă. Încearcă mai târziu."
       });
     }
 
     return res.status(500).json({
-      error: "Eroare la conectarea cu inteligența artificială."
+      error: "Eroare la conectarea cu serviciile Agent X.",
+      details: error.message
     });
   }
 }
+
