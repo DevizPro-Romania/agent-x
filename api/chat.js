@@ -1,3 +1,4 @@
+
 import admin from "firebase-admin";
 
 // ======================================================
@@ -987,7 +988,7 @@ async function runOpportunityEngine(workspace, query) {
       `Problemă identificată: ${item.problem || "Neconfirmată"}`,
       `Soluție: ${item.solution}`,
       `Client posibil: ${item.customer || "De identificat"}`,
-      `Model de venit: ${item.revenueModel || "De analizat"}`,
+      `Model de venit: ${item.revenueModel || "Nespecificat"}`,
       `Cost inițial estimat: ${item.startupCostEstimate || "Necunoscut"}`,
       `Venit estimat: ${item.revenueEstimate || "Necunoscut"}`,
       `Dificultate: ${item.difficulty || "Neclasificată"}`,
@@ -1861,4 +1862,4 @@ export default async function handler(req, res) {
       version: VERSION
     });
   }
-      }
+}
