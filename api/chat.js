@@ -1,7 +1,8 @@
+
 import admin from "firebase-admin";
 
 // ======================================================
-// AGENT X 0.9.1 GLOBAL
+// AGENT X 0.9.2 GLOBAL
 // Firebase + Groq + Firecrawl + CRM + Cloud Memory
 // ======================================================
 
@@ -15,7 +16,7 @@ const MAX_MEMORY = 1000;
 const MAX_COMPLETION_TOKENS = 2048;
 
 const DEFAULT_POLICY = {
-  version: "0.9.1",
+  version: "0.9.2",
   scope: "GLOBAL",
   currency: "EUR",
   maxContractValue: 100000,
@@ -87,6 +88,8 @@ function safeJson(value, max = 2500) {
 }
 
 function cleanMessages(messages) {
+  if (!Array.isArray(messages)) return [];
+
   return messages
     .filter(m =>
       m &&
@@ -129,10 +132,13 @@ function extractText(content) {
 }
 
 // ======================================================
-// GROQ AI - CORECTAT
+// GROQ AI
 // ======================================================
 
-async function groqRequest(messages, maxTokens = MAX_COMPLETION_TOKENS) {
+async function groqRequest(
+  messages,
+  maxTokens = MAX_COMPLETION_TOKENS
+) {
   if (!process.env.GROQ_API_KEY) {
     throw new Error("Lipsește GROQ_API_KEY.");
   }
@@ -216,7 +222,7 @@ async function groqRequest(messages, maxTokens = MAX_COMPLETION_TOKENS) {
 
   if (finishReason === "length") {
     throw new Error(
-      "Groq a epuizat limita de tokenuri înainte să termine răspunsul. Verifică finish_reason în log."
+      "Groq a epuizat limita de tokenuri înainte să termine răspunsul."
     );
   }
 
@@ -226,13 +232,113 @@ async function groqRequest(messages, maxTokens = MAX_COMPLETION_TOKENS) {
 }
 
 // ======================================================
-// FIRECRAWL - INTERNET
+// DETECTARE CĂUTARE INTERNET
 // ======================================================
 
 function shouldSearchWeb(message) {
-  return /internet|cauta|caută|cerceteaza|cercetează|analizeaza piata|analizează piața|oportunitat|oportunităț|clienti|clienți|firme|concurent|competitor|preturi|prețuri|actual|ultimele|astazi|astăzi|global|piata|piața|lead|prospect/i
+  return /internet|cauta|caută|cerceteaza|cercetează|analizeaza piata|analizează piața|oportunitat|oportunităț|clienti|clienți|firme|concurent|competitor|preturi|prețuri|actual|ultimele|astazi|astăzi|global|piata|piața|lead|prospect|research|market|competitori|companii/i
     .test(message);
 }
+
+// ======================================================
+// FIRECRAWL - NORMALIZARE REZULTATE
+// ======================================================
+
+function normalizeFirecrawlResults(data) {
+  if (!data || typeof data !== "object") {
+    return [];
+  }
+
+  // Firecrawl poate returna rezultatele în mai multe structuri.
+  const possibleArrays = [
+    data.data,
+    data.results,
+    data.web,
+    data.organic,
+    data.searchResults,
+    data.data?.web,
+    data.data?.results,
+    data.data?.organic,
+    data.data?.items,
+    data.data?.searchResults
+  ];
+
+  let items = null;
+
+  for (const candidate of possibleArrays) {
+    if (Array.isArray(candidate)) {
+      items = candidate;
+      break;
+    }
+  }
+
+  // Unele răspunsuri pot conține un singur rezultat.
+  if (
+    !items &&
+    data.data &&
+    typeof data.data === "object" &&
+    !Array.isArray(data.data) &&
+    (data.data.url || data.data.title)
+  ) {
+    items = [data.data];
+  }
+
+  if (
+    !items &&
+    (data.url || data.title)
+  ) {
+    items = [data];
+  }
+
+  if (!items) {
+    console.error(
+      "FIRECRAWL UNKNOWN RESPONSE STRUCTURE:",
+      safeJson({
+        topLevelKeys: Object.keys(data),
+        dataType: typeof data.data,
+        dataKeys:
+          data.data && typeof data.data === "object"
+            ? Object.keys(data.data)
+            : []
+      }, 1200)
+    );
+
+    return [];
+  }
+
+  return items
+    .slice(0, MAX_WEB_RESULTS)
+    .map(item => ({
+      title: clip(
+        item.title || item.metadata?.title || "Fără titlu",
+        150
+      ),
+
+      url: clip(
+        item.url ||
+        item.link ||
+        item.metadata?.sourceURL ||
+        item.metadata?.url ||
+        "",
+        350
+      ),
+
+      description: clip(
+        item.description ||
+        item.snippet ||
+        item.markdown ||
+        item.content ||
+        item.text ||
+        "",
+        MAX_WEB_TEXT
+      )
+    }))
+    .filter(item => item.url || item.description);
+}
+
+// ======================================================
+// FIRECRAWL - CĂUTARE INTERNET
+// ======================================================
 
 async function firecrawlSearch(query) {
   if (!process.env.FIRECRAWL_API_KEY) {
@@ -265,29 +371,51 @@ async function firecrawlSearch(query) {
   try {
     data = JSON.parse(raw);
   } catch {
+    console.error(
+      "FIRECRAWL INVALID JSON:",
+      raw.slice(0, 700)
+    );
+
     throw new Error("Răspuns Firecrawl invalid.");
   }
 
+  console.log("FIRECRAWL HTTP STATUS:", response.status);
+  console.log(
+    "FIRECRAWL RESPONSE KEYS:",
+    safeJson(Object.keys(data || {}), 500)
+  );
+
   if (!response.ok) {
+    console.error(
+      "FIRECRAWL API ERROR:",
+      safeJson(data, 1000)
+    );
+
     throw new Error(
-      data.error || `Firecrawl HTTP ${response.status}`
+      data.error?.message ||
+      data.error ||
+      `Firecrawl HTTP ${response.status}`
     );
   }
 
-  const results = (data.data || [])
-    .slice(0, MAX_WEB_RESULTS)
-    .map(item => ({
-      title: clip(item.title, 150),
-      url: clip(item.url, 350),
-      description: clip(
-        item.description || item.markdown || "",
-        MAX_WEB_TEXT
-      )
-    }));
+  if (data.success === false) {
+    throw new Error(
+      data.error || "Firecrawl a raportat o căutare nereușită."
+    );
+  }
+
+  const results = normalizeFirecrawlResults(data);
+
+  console.log(
+    "FIRECRAWL RESULTS COUNT:",
+    results.length
+  );
 
   return {
     success: true,
-    results
+    results,
+    resultCount: results.length,
+    responseKeys: Object.keys(data || {})
   };
 }
 
@@ -412,15 +540,17 @@ async function createGoal(workspace, description) {
 }
 
 // ======================================================
-// DIAGNOSTIC
+// DIAGNOSTIC COMPLET
 // ======================================================
 
 async function runDiagnostic(workspace) {
   const result = {
+    version: "0.9.2",
     firebase: false,
     firestore: false,
     groq: false,
     firecrawl: false,
+    firecrawlResults: 0,
     errors: {}
   };
 
@@ -459,8 +589,15 @@ async function runDiagnostic(workspace) {
       );
 
       result.firecrawl = test.success;
+      result.firecrawlResults = test.resultCount || 0;
+
+      if (!test.results.length) {
+        result.errors.firecrawl =
+          "Conexiune HTTP reușită, dar nu au fost extrase rezultate.";
+      }
     } else {
-      result.errors.firecrawl = "Cheia Firecrawl lipsește.";
+      result.errors.firecrawl =
+        "Cheia FIRECRAWL_API_KEY lipsește.";
     }
   } catch (error) {
     result.errors.firecrawl = error.message;
@@ -473,9 +610,15 @@ async function runDiagnostic(workspace) {
 // PROMPT AGENT X
 // ======================================================
 
-function buildSystemPrompt(policy, memory, webResults, goals, leads) {
+function buildSystemPrompt(
+  policy,
+  memory,
+  webResults,
+  goals,
+  leads
+) {
   return `
-Ești AGENT X 0.9.1 GLOBAL.
+Ești AGENT X 0.9.2 GLOBAL.
 
 MISIUNE:
 Dezvoltă o afacere legală, cu prioritate pentru oportunități
@@ -498,6 +641,8 @@ REGULI:
 6. Respectă legile țării în care se desfășoară activitatea.
 7. Răspunde în limba utilizatorului.
 8. Fii practic și orientat spre rezultate.
+9. Când există rezultate de internet, folosește-le și indică sursele.
+10. Dacă nu există rezultate de internet, nu pretinde că ai făcut cercetare.
 
 POLITICA:
 ${safeJson(policy, 1200)}
@@ -543,7 +688,11 @@ Nu pretinde că ai executat acțiuni externe.
 // MEMORIE CLOUD
 // ======================================================
 
-async function updateMemory(workspace, oldMemory, conversation) {
+async function updateMemory(
+  workspace,
+  oldMemory,
+  conversation
+) {
   try {
     const updated = await groqRequest(
       [
@@ -635,13 +784,15 @@ export default async function handler(req, res) {
 
       return res.status(200).json({
         response:
-          "DIAGNOSTIC AGENT X 0.9.1\n\n" +
+          "DIAGNOSTIC AGENT X 0.9.2\n\n" +
           `Firebase: ${diagnostic.firebase ? "OK" : "EROARE"}\n` +
           `Firestore: ${diagnostic.firestore ? "OK" : "EROARE"}\n` +
           `Groq AI: ${diagnostic.groq ? "OK" : "EROARE"}\n` +
-          `Firecrawl: ${diagnostic.firecrawl ? "OK" : "NECONFIRMAT"}\n\n` +
-          safeJson(diagnostic.errors, 1000),
-        diagnostic
+          `Firecrawl: ${diagnostic.firecrawl ? "OK" : "NECONFIRMAT"}\n` +
+          `Rezultate Firecrawl: ${diagnostic.firecrawlResults}\n\n` +
+          safeJson(diagnostic.errors, 1200),
+        diagnostic,
+        agent: "AGENT X 0.9.2 GLOBAL"
       });
     }
 
@@ -659,7 +810,8 @@ export default async function handler(req, res) {
               `${i + 1}. ${lead.name} - ${lead.status}`
             ).join("\n")
           : "Nu există clienți potențiali înregistrați.",
-        leads
+        leads,
+        agent: "AGENT X 0.9.2 GLOBAL"
       });
     }
 
@@ -674,7 +826,8 @@ export default async function handler(req, res) {
 
       return res.status(200).json({
         response: `Client potențial înregistrat: ${lead.name}.`,
-        lead
+        lead,
+        agent: "AGENT X 0.9.2 GLOBAL"
       });
     }
 
@@ -692,7 +845,8 @@ export default async function handler(req, res) {
               `${i + 1}. ${g.description} (${g.status})`
             ).join("\n")
           : "Nu există obiective înregistrate.",
-        goals
+        goals,
+        agent: "AGENT X 0.9.2 GLOBAL"
       });
     }
 
@@ -706,7 +860,8 @@ export default async function handler(req, res) {
 
       return res.status(200).json({
         response: "Obiectiv salvat în memoria cloud.",
-        goalId: id
+        goalId: id,
+        agent: "AGENT X 0.9.2 GLOBAL"
       });
     }
 
@@ -718,7 +873,7 @@ export default async function handler(req, res) {
     ) {
       return res.status(200).json({
         response:
-          "POLITICA AGENT X 0.9.1 GLOBAL\n\n" +
+          "POLITICA AGENT X 0.9.2 GLOBAL\n\n" +
           `Acoperire: ${policy.scope}\n` +
           `Plafon contractual: ${policy.maxContractValue} EUR\n` +
           `Cercetare autonomă: ${policy.autonomousResearch}\n` +
@@ -727,7 +882,8 @@ export default async function handler(req, res) {
           `Contactare autonomă: ${policy.autonomousOutreach}\n` +
           `Acceptare contracte: ${policy.autonomousContractAcceptance}\n` +
           "Mandat juridic necesar: da.",
-        policy
+        policy,
+        agent: "AGENT X 0.9.2 GLOBAL"
       });
     }
 
@@ -748,23 +904,38 @@ export default async function handler(req, res) {
 
     let webResults = [];
     let webSearchPerformed = false;
+    let webSearchError = null;
 
     if (shouldSearchWeb(userMessage)) {
       try {
         const search = await firecrawlSearch(userMessage);
 
-        if (search.success) {
-          webResults = search.results;
-          webSearchPerformed = true;
+        webSearchPerformed = search.success;
+        webResults = search.results || [];
 
+        if (webResults.length > 0) {
           await saveResearch(
             workspace,
             userMessage,
             webResults
           );
         }
+
+        console.log(
+          "AGENT X WEB SEARCH:",
+          safeJson({
+            success: search.success,
+            results: webResults.length
+          }, 500)
+        );
+
       } catch (error) {
-        console.error("FIRECRAWL ERROR:", error.message);
+        webSearchError = error.message;
+
+        console.error(
+          "FIRECRAWL ERROR:",
+          error.message
+        );
       }
     }
 
@@ -808,14 +979,18 @@ export default async function handler(req, res) {
     await saveActivity(workspace, "chat", {
       message: clip(userMessage, 250),
       webSearchPerformed,
-      webResultsCount: webResults.length
+      webResultsCount: webResults.length,
+      webSearchError
     });
+
+    // RĂSPUNS API
 
     return res.status(200).json({
       response: answer,
-      agent: "AGENT X 0.9.1 GLOBAL",
+      agent: "AGENT X 0.9.2 GLOBAL",
       webSearchPerformed,
       webResultsCount: webResults.length,
+      webSearchError,
       policy: {
         scope: policy.scope,
         maxContractValue: policy.maxContractValue
@@ -823,11 +998,12 @@ export default async function handler(req, res) {
     });
 
   } catch (error) {
-    console.error("AGENT X 0.9.1 ERROR:", error);
+    console.error("AGENT X 0.9.2 ERROR:", error);
 
     return res.status(500).json({
       error: "Agent X a întâmpinat o eroare.",
-      details: error.message
+      details: error.message,
+      agent: "AGENT X 0.9.2 GLOBAL"
     });
   }
 }
