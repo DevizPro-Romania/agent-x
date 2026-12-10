@@ -5,285 +5,418 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0b1020">
-<title>AGENT X 0.9.1 GLOBAL</title>
+<title>AGENT X GLOBAL 1.0</title>
 
 <style>
+:root {
+  --bg:#080d19;
+  --panel:#111a2d;
+  --panel2:#17233b;
+  --line:#263653;
+  --text:#edf3ff;
+  --muted:#91a2bd;
+  --blue:#4388ff;
+  --green:#21c78a;
+  --red:#ff6375;
+  --yellow:#ffc857;
+}
 *{box-sizing:border-box}
-body{margin:0;background:#0b1020;color:#edf2ff;font-family:Arial,sans-serif}
-header{padding:24px 18px;background:#131c32;border-bottom:1px solid #293650}
-h1{margin:0;color:#55d6a5;font-size:30px}
-header p,.muted,.status,small{color:#aab8d0}
-main{padding:16px;max-width:900px;margin:auto}
-.card{background:#151f35;border:1px solid #293650;border-radius:14px;padding:17px;margin-bottom:15px}
-h2{font-size:18px;margin-top:0}
-h3{font-size:16px}
-.number{font-size:28px;font-weight:bold;color:#55d6a5}
-input,textarea,select{width:100%;padding:12px;border-radius:8px;border:1px solid #40516e;background:#0b1020;color:white;margin:7px 0}
-button{background:#55d6a5;color:#07130f;border:0;padding:12px 16px;border-radius:8px;font-weight:bold;cursor:pointer;margin:5px 3px 5px 0}
-button.secondary{background:#293650;color:white}
-button.danger{background:#8d3949;color:white}
-button:disabled{opacity:.5;cursor:wait}
-.item{padding:12px 0;border-bottom:1px solid #293650;overflow-wrap:anywhere}
-.result{background:#0b1020;border:1px solid #40516e;border-radius:8px;padding:12px;margin-top:10px;line-height:1.6;overflow-wrap:anywhere}
-.chatbox{background:#0b1020;border:1px solid #40516e;border-radius:10px;padding:12px;margin:12px 0;max-height:420px;overflow-y:auto}
-.message{padding:12px;margin:9px 0;border-radius:10px;line-height:1.5;overflow-wrap:anywhere;white-space:pre-wrap}
-.message.user{background:#203b3a;margin-left:12%}
-.message.assistant{background:#202d48;margin-right:8%}
-.status{font-size:13px}
-footer{text-align:center;color:#71819d;padding:20px;font-size:12px}
-.auth-status{padding:10px;background:#0b1020;border-radius:8px;margin:10px 0;overflow-wrap:anywhere}
-.hidden{display:none}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}
-.stat{background:#0b1020;border:1px solid #293650;border-radius:9px;padding:12px}
-.stat strong{display:block;color:#55d6a5;font-size:21px;margin-top:5px}
-.tag{display:inline-block;background:#293650;border-radius:6px;padding:4px 8px;font-size:12px;margin:3px 0}
-.actions{display:flex;flex-wrap:wrap;gap:5px}
-a{color:#55d6a5}
+body {
+  margin:0;
+  background:var(--bg);
+  color:var(--text);
+  font-family:Arial,sans-serif;
+}
+button,input,textarea,select{font:inherit}
+button {
+  border:0;
+  border-radius:9px;
+  padding:11px 15px;
+  background:var(--blue);
+  color:white;
+  font-weight:bold;
+  cursor:pointer;
+}
+button:disabled{opacity:.5;cursor:not-allowed}
+button.secondary{background:#263653}
+button.green{background:#138b66}
+button.red{background:#a9364b}
+input,textarea,select {
+  width:100%;
+  padding:12px;
+  border:1px solid var(--line);
+  border-radius:9px;
+  background:#0b1425;
+  color:var(--text);
+  outline:none;
+}
+textarea{min-height:90px;resize:vertical}
+label{display:block;color:var(--muted);font-size:13px;margin:12px 0 6px}
+header {
+  padding:18px;
+  background:#111a2d;
+  border-bottom:1px solid var(--line);
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:12px;
+  flex-wrap:wrap;
+}
+.logo{font-size:22px;font-weight:bold;letter-spacing:1px}
+.logo span{color:#55a0ff}
+.version{font-size:11px;color:var(--muted);margin-top:5px}
+.container{max-width:1250px;margin:auto;padding:16px}
+.panel {
+  background:var(--panel);
+  border:1px solid var(--line);
+  border-radius:13px;
+  padding:16px;
+  margin-bottom:15px;
+}
+.panel h2,.panel h3{margin:0 0 13px}
+.muted{color:var(--muted);font-size:13px}
+.status{font-size:13px;color:var(--muted)}
+.status.ok{color:var(--green)}
+.status.error{color:var(--red)}
+.grid {
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
+  gap:12px;
+}
+.stat {
+  padding:15px;
+  background:var(--panel2);
+  border-radius:10px;
+}
+.stat small{display:block;color:var(--muted);margin-bottom:8px}
+.stat strong{font-size:23px}
+nav {
+  display:flex;
+  gap:7px;
+  flex-wrap:wrap;
+  margin:15px 0;
+}
+nav button{background:#1b2942;font-size:13px}
+nav button.active{background:var(--blue)}
+.section{display:none}
+.section.active{display:block}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.row>*{flex:1}
+.row button{flex:0 0 auto}
+.auth {
+  max-width:430px;
+  margin:55px auto;
+  padding:23px;
+  background:var(--panel);
+  border:1px solid var(--line);
+  border-radius:15px;
+}
+.auth button{width:100%;margin-top:12px}
+.chatbox {
+  height:390px;
+  overflow:auto;
+  padding:12px;
+  background:#080f1e;
+  border:1px solid var(--line);
+  border-radius:10px;
+  margin-bottom:12px;
+}
+.message {
+  max-width:95%;
+  padding:12px;
+  border-radius:10px;
+  margin:9px 0;
+  white-space:pre-wrap;
+  overflow-wrap:anywhere;
+  line-height:1.5;
+}
+.message.user{background:#18345d;margin-left:auto}
+.message.agent{background:#19243a}
+.message .who{font-size:11px;color:#a8c7ff;margin-bottom:6px}
+.quick{display:flex;gap:7px;flex-wrap:wrap;margin:10px 0}
+.quick button{font-size:12px;padding:8px 10px}
+.list-item {
+  background:#17233b;
+  padding:11px;
+  border-radius:9px;
+  margin:8px 0;
+  overflow-wrap:anywhere;
+}
+.list-item small{color:var(--muted)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+td,th{padding:9px;border-bottom:1px solid var(--line);text-align:left}
+th{color:var(--muted)}
+.progress{height:10px;background:#263653;border-radius:20px;overflow:hidden;margin:12px 0}
+.progress div{height:100%;background:var(--green);width:0}
+hr{border:0;border-top:1px solid var(--line);margin:15px 0}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:25px}
+.hidden{display:none!important}
+@media(max-width:600px){
+  header{align-items:flex-start}
+  .container{padding:10px}
+  .chatbox{height:350px}
+  nav button{flex:1 1 30%}
+  .row>*{flex-basis:100%}
+}
 </style>
 </head>
 
 <body>
 
+<div id="authScreen" class="auth">
+  <div class="logo">AGENT <span>X</span></div>
+  <p class="muted">GLOBAL BUSINESS INTELLIGENCE</p>
+
+  <div id="authMessage" class="status"></div>
+
+  <label>Email</label>
+  <input id="email" type="email" placeholder="Adresa de email">
+
+  <label>Parolă</label>
+  <input id="password" type="password" placeholder="Parola contului">
+
+  <button onclick="login()">Autentificare</button>
+  <button class="secondary" onclick="register()">Creare cont</button>
+  <button class="secondary" onclick="resetPassword()">Resetare parolă</button>
+</div>
+
+<div id="app" class="hidden">
+
 <header>
-<h1>AGENT X</h1>
-<p>Asistent global pentru dezvoltarea afacerilor</p>
+  <div>
+    <div class="logo">AGENT <span>X</span> GLOBAL</div>
+    <div class="version">VERSION 1.0 | FIREBASE + GROQ + FIRECRAWL + KRAKEN</div>
+  </div>
+  <div>
+    <div id="userEmail" class="muted"></div>
+    <button class="secondary" onclick="logout()">Ieșire</button>
+  </div>
 </header>
 
-<main>
-
-<!-- CONT PERSONAL -->
-
-<div class="card">
-<h2>🔐 CONT PERSONAL AGENT X</h2>
-<p class="muted">Conectează-te pentru acces la memoria cloud.</p>
-
-<div id="loginPanel">
-<input id="authEmail" type="email" placeholder="Adresa de email" autocomplete="username">
-<input id="authPassword" type="password" placeholder="Parola contului Firebase" autocomplete="current-password">
-<button id="loginButton" onclick="login()">Conectare</button>
-<button class="secondary" onclick="registerAccount()">Creează cont</button>
-<button class="secondary" onclick="resetPassword()">Resetează parola</button>
-</div>
-
-<div id="accountPanel" class="hidden">
-<div class="auth-status">
-<strong id="accountEmail"></strong>
-<p id="cloudStatus" class="status">Se verifică memoria cloud...</p>
-</div>
-<button class="secondary" onclick="syncCloudNow()">Sincronizează acum</button>
-<button class="secondary" onclick="logout()">Deconectare</button>
-</div>
-</div>
-
-<!-- STATUS -->
-
-<div class="card">
-<h2>🚀 AGENT X 0.9.1 GLOBAL</h2>
-<p><span style="color:#55d6a5">● Activ</span></p>
-<p class="muted">Business Intelligence – Groq AI – Firecrawl – Firebase</p>
-<div class="number">1.000.000 €</div>
-<p class="muted">Obiectiv financiar pe termen lung</p>
-<p id="aiStatus" class="status">● AI disponibil la prima comandă</p>
-<p id="memoryStatus" class="status">● Memoria cloud va fi verificată la prima comandă</p>
-</div>
-
-<!-- MODUL COMERCIAL -->
-
-<div class="card">
-<h2>💼 MODUL COMERCIAL</h2>
-<p class="muted">Gestionează clienții, comenzile, plățile și livrările.</p>
+<div class="container">
 
 <div class="grid">
-<div class="stat">Clienți înregistrați<strong id="totalClients">0</strong></div>
-<div class="stat">Comenzi înregistrate<strong id="totalOrders">0</strong></div>
-<div class="stat">Valoare totală comenzi<strong id="ordersValue">0,00 €</strong></div>
-<div class="stat">Încasări confirmate<strong id="ordersPaid">0,00 €</strong></div>
-<div class="stat">Rest de încasat<strong id="ordersDue">0,00 €</strong></div>
-</div>
-</div>
-
-<!-- CLIENȚI -->
-
-<div class="card">
-<h2>👥 REGISTRU CLIENȚI</h2>
-
-<input id="clientName" placeholder="Nume client / Firmă *">
-<input id="clientPhone" type="tel" placeholder="Telefon">
-<input id="clientEmail" type="email" placeholder="Adresă email">
-<textarea id="clientNotes" rows="2" placeholder="Observații despre client"></textarea>
-<button onclick="addClient()">➕ Salvează clientul</button>
-
-<h3>Clienți înregistrați</h3>
-<input id="clientSearch" placeholder="Caută client..." oninput="renderClients()">
-<div id="clientList"></div>
+  <div class="stat">
+    <small>OBIECTIV FINANCIAR</small>
+    <strong>1.000.000 €</strong>
+  </div>
+  <div class="stat">
+    <small>CAPITAL ÎNREGISTRAT</small>
+    <strong id="capitalDisplay">0,00 €</strong>
+  </div>
+  <div class="stat">
+    <small>VENITURI ÎNREGISTRATE</small>
+    <strong id="incomeDisplay">0,00 €</strong>
+  </div>
+  <div class="stat">
+    <small>CHELTUIELI ÎNREGISTRATE</small>
+    <strong id="expenseDisplay">0,00 €</strong>
+  </div>
 </div>
 
-<!-- COMENZI -->
+<nav>
+  <button class="active" onclick="showSection('dashboard',this)">Panou</button>
+  <button onclick="showSection('assistant',this)">AI Agent</button>
+  <button onclick="showSection('business',this)">Business</button>
+  <button onclick="showSection('finance',this)">Finanțe</button>
+  <button onclick="showSection('crm',this)">CRM</button>
+  <button onclick="showSection('kraken',this)">Kraken</button>
+  <button onclick="showSection('tasks',this)">Sarcini</button>
+  <button onclick="showSection('system',this)">Sistem</button>
+</nav>
 
-<div class="card">
-<h2>📦 REGISTRU COMENZI</h2>
+<!-- DASHBOARD -->
+<section id="dashboard" class="section active">
+  <div class="panel">
+    <h2>Panoul de control</h2>
+    <p class="muted">Obiectiv principal: dezvoltarea unei afaceri legale fără investiție inițială.</p>
+    <div class="progress"><div id="goalProgress"></div></div>
+    <div id="goalPercent" class="muted">Progres financiar: 0%</div>
+  </div>
 
-<label>Client *</label>
-<select id="orderClient">
-<option value="">Selectează clientul</option>
-</select>
+  <div class="grid">
+    <div class="panel">
+      <h3>Inteligență artificială</h3>
+      <p class="muted">Motor AI prin Groq.</p>
+      <div id="aiStatus" class="status">Neverificat</div>
+    </div>
+    <div class="panel">
+      <h3>Memorie cloud</h3>
+      <p class="muted">Sincronizare Firebase.</p>
+      <div id="cloudStatus" class="status">Se verifică...</div>
+    </div>
+    <div class="panel">
+      <h3>Portofoliu Kraken</h3>
+      <p class="muted">Citire sold prin API.</p>
+      <div id="krakenStatus" class="status">Neverificat</div>
+    </div>
+  </div>
 
-<input id="orderTitle" placeholder="Serviciu / Produs / Descriere comandă *">
-<input id="orderValue" type="number" min="0" step="0.01" placeholder="Valoare totală (€) *">
-<input id="orderAdvance" type="number" min="0" step="0.01" placeholder="Sumă deja încasată (€)">
+  <div class="panel">
+    <h3>Activitate recentă</h3>
+    <div id="recentActivity" class="muted">Nu există activitate înregistrată.</div>
+  </div>
+</section>
 
-<label>Termen de finalizare</label>
-<input id="orderDeadline" type="date">
+<!-- AI -->
+<section id="assistant" class="section">
+  <div class="panel">
+    <h2>Agent X – Business Intelligence</h2>
+    <p class="muted">Cercetare, strategie, oportunități, planuri de afaceri și analiză.</p>
 
-<label>Status comandă</label>
-<select id="orderStatus">
-<option value="Nouă">Nouă</option>
-<option value="În lucru">În lucru</option>
-<option value="Finalizată">Finalizată</option>
-<option value="Livrată">Livrată</option>
-<option value="Anulată">Anulată</option>
-</select>
+    <div class="quick">
+      <button onclick="quickMessage('diagnostic agent x')">Diagnostic sistem</button>
+      <button onclick="quickMessage('/opportunities')">Oportunități</button>
+      <button onclick="quickMessage('/crm')">CRM</button>
+      <button onclick="quickMessage('/leads')">Lead-uri</button>
+      <button onclick="quickMessage('/goals')">Obiective</button>
+      <button onclick="quickMessage('/policy')">Politici</button>
+    </div>
 
-<label>Status plată</label>
-<select id="orderPayment">
-<option value="Neplătită">Neplătită</option>
-<option value="Avans achitat">Avans achitat</option>
-<option value="Achitată integral">Achitată integral</option>
-</select>
+    <div id="chatBox" class="chatbox"></div>
 
-<textarea id="orderNotes" rows="2" placeholder="Observații despre comandă"></textarea>
-<button onclick="addOrder()">➕ Înregistrează comanda</button>
+    <textarea id="chatInput" placeholder="Scrie o comandă sau discută cu Agent X..."></textarea>
+    <div class="row" style="margin-top:8px">
+      <button id="sendButton" onclick="sendMessage()">Trimite mesaj</button>
+      <button class="secondary" onclick="clearChat()">Șterge conversația locală</button>
+    </div>
+    <p id="chatStatus" class="status"></p>
+  </div>
 
-<h3>Comenzi înregistrate</h3>
-<input id="orderSearch" placeholder="Caută comandă sau client..." oninput="renderOrders()">
-<div id="orderList"></div>
-</div>
+  <div class="panel">
+    <h3>Comenzi disponibile în backend</h3>
+    <div class="muted">
+      <p><b>diagnostic agent x</b> – verificare backend</p>
+      <p><b>/crm</b> – situația CRM</p>
+      <p><b>/leads</b> – lista de lead-uri</p>
+      <p><b>/opportunities</b> – oportunități comerciale</p>
+      <p><b>/opportunity [descriere]</b> – cercetare oportunitate</p>
+      <p><b>/prospect [descriere]</b> – prospectare</p>
+      <p><b>/lead-json {"companyName":"Firma Test"}</b> – adăugare lead</p>
+      <p><b>/goal [obiectiv]</b> – înregistrare obiectiv</p>
+      <p><b>/goals</b> – obiective înregistrate</p>
+      <p><b>/policy</b> – reguli și politici</p>
+    </div>
+  </div>
+</section>
 
-<!-- BUSINESS INTELLIGENCE -->
+<!-- BUSINESS -->
+<section id="business" class="section">
+  <div class="panel">
+    <h2>Business Intelligence</h2>
+    <p class="muted">Planificarea și evaluarea ideilor de afaceri.</p>
 
-<div class="card">
-<h2>📊 BUSINESS INTELLIGENCE</h2>
-<p class="muted">Analizează o oportunitate de afaceri.</p>
+    <label>Ideea de afacere</label>
+    <textarea id="businessIdea" placeholder="Descrie ideea ta..."></textarea>
 
-<input id="businessName" placeholder="Numele afacerii sau ideii">
-<textarea id="businessDescription" rows="3" placeholder="Descrie ideea de afacere..."></textarea>
-<input id="businessInvestment" type="number" min="0" placeholder="Investiție necesară (€)">
-<input id="businessRevenue" type="number" min="0" placeholder="Venit lunar estimat (€)">
-<input id="businessCosts" type="number" min="0" placeholder="Cheltuieli lunare estimate (€)">
+    <button onclick="researchIdea()">Analizează cu Agent X</button>
 
-<select id="businessRisk">
-<option value="Mic">Risc mic</option>
-<option value="Mediu" selected>Risc mediu</option>
-<option value="Ridicat">Risc ridicat</option>
-</select>
+    <hr>
+    <h3>Strategie recomandată</h3>
+    <p class="muted">Solicită analiza pieței, costurilor, clienților și modalităților legale de monetizare fără capital inițial.</p>
+  </div>
 
-<button onclick="analyzeBusiness()">Analizează oportunitatea</button>
-<div id="businessResult" class="result">Rezultatele analizei vor apărea aici.</div>
-
-<h3>Istoric analize</h3>
-<div id="businessHistory"></div>
-</div>
+  <div class="panel">
+    <h3>Obiectiv principal</h3>
+    <strong>Dezvoltarea unei afaceri fără investiție inițială.</strong>
+    <p class="muted">Țintă financiară pe termen lung: 1.000.000 €.</p>
+  </div>
+</section>
 
 <!-- FINANCE -->
+<section id="finance" class="section">
+  <div class="panel">
+    <h2>Finanțe</h2>
+    <p class="muted">Evidență locală sincronizată în cloud. Valorile nu sunt extrase automat din conturi bancare.</p>
 
-<div class="card">
-<h2>💶 FINANCE</h2>
+    <label>Tip tranzacție</label>
+    <select id="financeType">
+      <option value="income">Venit</option>
+      <option value="expense">Cheltuială</option>
+      <option value="capital">Capital obținut</option>
+    </select>
 
-<div class="item">Venituri totale: <strong id="financeIncome">0,00 €</strong></div>
-<div class="item">Cheltuieli totale: <strong id="financeExpenses">0,00 €</strong></div>
-<div class="item">Profit / Pierdere: <strong id="financeProfit">0,00 €</strong></div>
+    <label>Sumă în euro</label>
+    <input id="financeAmount" type="number" min="0" step="0.01" placeholder="0.00">
 
-<input id="financeDescription" placeholder="Descriere venit sau cheltuială">
-<input id="financeAmount" type="number" min="0.01" step="0.01" placeholder="Suma în euro">
+    <label>Descriere</label>
+    <input id="financeDescription" placeholder="Ex: vânzare produs">
 
-<button onclick="addTransaction('income')">Adaugă venit</button>
-<button class="secondary" onclick="addTransaction('expense')">Adaugă cheltuială</button>
+    <button onclick="addFinance()">Înregistrează</button>
 
-<h3>Istoric financiar</h3>
-<div id="financeHistory"></div>
-</div>
+    <hr>
+    <div id="financeList"></div>
+  </div>
+</section>
 
-<!-- CAPITAL -->
+<!-- CRM -->
+<section id="crm" class="section">
+  <div class="panel">
+    <h2>CRM – Clienți locali</h2>
+    <p class="muted">Înregistrări locale în aplicație. Lead-urile din CRM-ul backend se verifică prin comenzile AI.</p>
 
-<div class="card">
-<h2>🎯 OBIECTIV FINANCIAR</h2>
-<label>Capital obținut (€)</label>
-<input id="capital" type="number" min="0">
-<button onclick="saveCapital()">Salvează progresul</button>
-<p id="progress">Progres: 0%</p>
-</div>
+    <label>Nume client / companie</label>
+    <input id="clientName" placeholder="Numele clientului">
+
+    <label>Email sau telefon</label>
+    <input id="clientContact" placeholder="Date de contact">
+
+    <label>Note</label>
+    <textarea id="clientNotes" placeholder="Detalii despre client"></textarea>
+
+    <button onclick="addClient()">Adaugă client</button>
+    <hr>
+    <div id="clientList"></div>
+    <hr>
+    <button class="secondary" onclick="quickMessage('/crm')">Verifică CRM backend</button>
+    <button class="secondary" onclick="quickMessage('/leads')">Verifică lead-uri backend</button>
+  </div>
+</section>
 
 <!-- KRAKEN -->
+<section id="kraken" class="section">
+  <div class="panel">
+    <h2>Kraken – Portofoliu</h2>
+    <p class="muted">Citire sold și evaluare în euro. Această integrare nu execută tranzacții.</p>
+    <button onclick="checkKraken()">Actualizează portofoliul</button>
+    <div id="krakenResult" style="margin-top:15px">
+      <div class="muted">Apasă butonul pentru verificare.</div>
+    </div>
+  </div>
+</section>
 
-<div class="card">
-<h2>₿ PORTOFOLIU KRAKEN</h2>
-<p id="krakenStatus">● Neconectat</p>
-<div class="number" id="krakenCapital">--</div>
-<p class="muted">Valoarea estimată a activelor în EUR</p>
-<button onclick="checkKraken()">Verifică soldul</button>
-<div id="krakenDetails"></div>
+<!-- TASKS -->
+<section id="tasks" class="section">
+  <div class="panel">
+    <h2>Sarcini și planificare</h2>
+
+    <label>Sarcină nouă</label>
+    <input id="taskInput" placeholder="Ce trebuie făcut?">
+    <button onclick="addTaskLocal()">Adaugă sarcină</button>
+
+    <hr>
+    <div id="taskList"></div>
+  </div>
+</section>
+
+<!-- SYSTEM -->
+<section id="system" class="section">
+  <div class="panel">
+    <h2>Diagnostic și sistem</h2>
+    <div id="systemInfo" class="muted"></div>
+    <hr>
+    <button onclick="quickMessage('diagnostic agent x')">Diagnostic Agent X</button>
+    <button class="secondary" onclick="syncCloud()">Sincronizare cloud</button>
+    <button class="secondary" onclick="exportData()">Export date JSON</button>
+    <button class="secondary" onclick="document.getElementById('importFile').click()">Import date JSON</button>
+    <input id="importFile" type="file" accept=".json,application/json" class="hidden" onchange="importData(event)">
+    <p id="systemStatus" class="status"></p>
+  </div>
+</section>
+
 </div>
-
-<!-- DEPARTAMENTE -->
-
-<div class="card">
-<h2>DEPARTAMENTE</h2>
-<div class="item">📊 Finance – Buget și venituri</div>
-<div class="item">💼 Business – Oportunități de afaceri</div>
-<div class="item">🔎 Research – Cercetare de piață</div>
-<div class="item">📢 Marketing – Promovare</div>
-<div class="item">🧠 Strategy – Strategie</div>
-<div class="item">⚙️ Evolution – Îmbunătățire controlată</div>
+<footer>AGENT X GLOBAL 1.0 · Business Intelligence · Cloud Memory</footer>
 </div>
-
-<!-- CHAT -->
-
-<div class="card">
-<h2>🧠 CONVERSAȚIE CU AGENT X</h2>
-<p class="muted">Conversațiile se salvează local și, după conectare, în cloud.</p>
-
-<div id="chatHistory" class="chatbox"></div>
-
-<textarea id="task" rows="3" placeholder="Scrie un mesaj sau o comandă pentru Agent X..."></textarea>
-
-<button id="sendButton" onclick="addTask()">Trimite către Agent X</button>
-<button class="secondary" onclick="clearChat()">Șterge conversația</button>
-
-<h3>📋 SARCINI</h3>
-<div id="tasks"></div>
-</div>
-
-<!-- JURNAL -->
-
-<div class="card">
-<h2>📜 JURNAL DE ACTIVITATE</h2>
-<div id="logs"></div>
-</div>
-
-<!-- PRODUSE -->
-
-<div class="card" id="digitalProducts">
-<h2>📦 PRODUSE DIGITALE AGENT X</h2>
-<p class="muted">Produse create și disponibile.</p>
-
-<div class="item">
-<h3>📊 Planificator de vânzări săptămânal – 2026</h3>
-<p>Organizează activitățile, urmărește clienții și analizează rezultatele vânzărilor.</p>
-<span class="tag">Excel XLSX</span>
-<span class="tag">4 foi de lucru</span>
-<span class="tag">Dashboard automat</span>
-<p>
-<a href="/Planificator_vanzari_saptamanal_2026.xlsx"
-download="Planificator_vanzari_saptamanal_2026.xlsx">
-⬇️ Descarcă produsul
-</a>
-</p>
-</div>
-</div>
-
-</main>
-
-<footer>AGENT X © 2026 | Versiunea 0.9.1 GLOBAL</footer>
 
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
@@ -292,10 +425,9 @@ download="Planificator_vanzari_saptamanal_2026.xlsx">
 <script>
 "use strict";
 
-// ======================================================
-// FIREBASE
-// ======================================================
-
+// ================================================
+// FIREBASE CONFIG
+// ================================================
 const firebaseConfig = {
   apiKey: "AIzaSyAWx_FlKPC-yZfyWZP2MwotdBYN03QNTBY",
   authDomain: "agent-x-private.firebaseapp.com",
@@ -305,1026 +437,751 @@ const firebaseConfig = {
   appId: "1:219113263270:web:ae1bc458ffea90d9b26467"
 };
 
-if (!firebase.apps.length) {
-  firebase.initializeApp(firebaseConfig);
-}
-
-const auth = firebase.auth();
-const db = firebase.firestore();
-
-// ======================================================
-// DATE LOCALE
-// ======================================================
-
-const get = (key, fallback) => {
-  try {
-    return JSON.parse(
-      localStorage.getItem(key) || JSON.stringify(fallback)
-    );
-  } catch {
-    return fallback;
-  }
-};
-
-let tasks = get("ax_tasks", []);
-let logs = get("ax_logs", []);
-let capital = get("ax_capital", 0);
-let transactions = get("ax_finance", []);
-let businessHistory = get("ax_business", []);
-let chatMessages = get("ax_chat", []);
-let clients = get("ax_clients", []);
-let orders = get("ax_orders", []);
-
+let auth = null;
+let db = null;
 let currentUser = null;
-let cloudReady = false;
-let applyingCloud = false;
-let cloudSyncTimer = null;
+let workspaceRef = null;
+let cloudTimer = null;
+let chatMessages = [];
+let busy = false;
 
-const memoryRef = () => {
-  if (!currentUser) {
-    throw new Error("Nu există utilizator conectat.");
-  }
+const STORAGE_KEY = "agent_x_global_10";
 
-  return db.collection("agent_x_users")
-    .doc(currentUser.uid)
-    .collection("private")
-    .doc("workspace");
+let appData = {
+  finance: [],
+  clients: [],
+  tasks: [],
+  chat: [],
+  activity: [],
+  capital: 0
 };
 
-// ======================================================
-// CLOUD MEMORY
-// ======================================================
+function el(id){return document.getElementById(id)}
 
-function setCloudStatus(message) {
-  const el = document.getElementById("cloudStatus");
-  if (el) el.textContent = message;
-}
-
-function save(key, value) {
-  localStorage.setItem(key, JSON.stringify(value));
-
-  if (cloudReady && !applyingCloud) {
-    scheduleCloudSync();
-  }
-}
-
-function scheduleCloudSync() {
-  clearTimeout(cloudSyncTimer);
-  cloudSyncTimer = setTimeout(syncCloudNow, 900);
-}
-
-function getWorkspace() {
-  return {
-    tasks,
-    logs,
-    capital,
-    transactions,
-    businessHistory,
-    chatMessages,
-    clients,
-    orders,
-    updatedAt: firebase.firestore.FieldValue.serverTimestamp()
-  };
-}
-
-async function syncCloudNow() {
-  if (!currentUser || !cloudReady) {
-    setCloudStatus("Conectează-te pentru sincronizare.");
-    return;
-  }
-
-  try {
-    setCloudStatus("● Se sincronizează...");
-    await memoryRef().set(getWorkspace(), { merge: true });
-    setCloudStatus("● Memorie sincronizată în cloud.");
-  } catch (error) {
-    console.error("CLOUD SYNC ERROR:", error);
-    setCloudStatus("Eroare sincronizare: " + error.message);
-  }
-}
-
-function loadWorkspace(data) {
-  applyingCloud = true;
-
-  tasks = Array.isArray(data.tasks) ? data.tasks : [];
-  logs = Array.isArray(data.logs) ? data.logs : [];
-  capital = Number(data.capital) || 0;
-  transactions = Array.isArray(data.transactions) ? data.transactions : [];
-  businessHistory = Array.isArray(data.businessHistory) ? data.businessHistory : [];
-  chatMessages = Array.isArray(data.chatMessages) ? data.chatMessages : [];
-  clients = Array.isArray(data.clients) ? data.clients : [];
-  orders = Array.isArray(data.orders) ? data.orders : [];
-
-  localStorage.setItem("ax_tasks", JSON.stringify(tasks));
-  localStorage.setItem("ax_logs", JSON.stringify(logs));
-  localStorage.setItem("ax_capital", JSON.stringify(capital));
-  localStorage.setItem("ax_finance", JSON.stringify(transactions));
-  localStorage.setItem("ax_business", JSON.stringify(businessHistory));
-  localStorage.setItem("ax_chat", JSON.stringify(chatMessages));
-  localStorage.setItem("ax_clients", JSON.stringify(clients));
-  localStorage.setItem("ax_orders", JSON.stringify(orders));
-
-  document.getElementById("capital").value = capital;
-  updateProgress();
-  render();
-
-  applyingCloud = false;
-}
-
-// ======================================================
-// AUTENTIFICARE
-// ======================================================
-
-async function login() {
-  const email = document.getElementById("authEmail").value.trim();
-  const password = document.getElementById("authPassword").value;
-  const button = document.getElementById("loginButton");
-
-  if (!email || !password) {
-    alert("Introdu emailul și parola.");
-    return;
-  }
-
-  button.disabled = true;
-  button.textContent = "Se conectează...";
-
-  try {
-    await auth.signInWithEmailAndPassword(email, password);
-    document.getElementById("authPassword").value = "";
-  } catch (error) {
-    alert("Conectarea nu a reușit: " + error.message);
-  } finally {
-    button.disabled = false;
-    button.textContent = "Conectare";
-  }
-}
-
-async function registerAccount() {
-  const email = document.getElementById("authEmail").value.trim();
-  const password = document.getElementById("authPassword").value;
-
-  if (!email || password.length < 6) {
-    alert("Introdu un email și o parolă de minimum 6 caractere.");
-    return;
-  }
-
-  if (!confirm("Creezi un cont Firebase nou pentru acest email?")) {
-    return;
-  }
-
-  try {
-    await auth.createUserWithEmailAndPassword(email, password);
-    document.getElementById("authPassword").value = "";
-    alert("Cont creat și conectat.");
-  } catch (error) {
-    alert("Nu s-a putut crea contul: " + error.message);
-  }
-}
-
-async function resetPassword() {
-  const email = document.getElementById("authEmail").value.trim();
-
-  if (!email) {
-    alert("Introdu adresa de email.");
-    return;
-  }
-
-  try {
-    await auth.sendPasswordResetEmail(email);
-    alert("Am trimis un email pentru resetarea parolei.");
-  } catch (error) {
-    alert("Nu s-a putut trimite emailul: " + error.message);
-  }
-}
-
-async function logout() {
-  if (!confirm("Vrei să te deconectezi din Agent X?")) return;
-  await auth.signOut();
-}
-
-auth.onAuthStateChanged(async user => {
-  currentUser = user;
-  cloudReady = false;
-
-  document.getElementById("loginPanel")
-    .classList.toggle("hidden", !!user);
-
-  document.getElementById("accountPanel")
-    .classList.toggle("hidden", !user);
-
-  if (!user) {
-    setCloudStatus("Nu ești conectat. Datele rămân salvate local.");
-    return;
-  }
-
-  document.getElementById("accountEmail").textContent =
-    user.email || "Cont conectat";
-
-  setCloudStatus("Se încarcă memoria cloud...");
-
-  try {
-    const snapshot = await memoryRef().get();
-
-    if (snapshot.exists) {
-      loadWorkspace(snapshot.data());
-      cloudReady = true;
-      setCloudStatus("● Memoria cloud a fost încărcată.");
-    } else {
-      cloudReady = true;
-      await syncCloudNow();
-      setCloudStatus("● Datele locale au fost transferate în cloud.");
-    }
-  } catch (error) {
-    console.error("CLOUD LOAD ERROR:", error);
-    setCloudStatus("Eroare la încărcarea memoriei: " + error.message);
-  }
-});
-
-// ======================================================
-// UTILITARE
-// ======================================================
-
-function escapeText(value) {
-  return String(value ?? "").replace(/[&<>"']/g, c => ({
-    "&":"&amp;",
-    "<":"&lt;",
-    ">":"&gt;",
-    '"':"&quot;",
-    "'":"&#39;"
-  }[c]));
-}
-
-function euro(value) {
-  return (Number(value) || 0).toLocaleString("ro-RO", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2
+function money(value){
+  return Number(value || 0).toLocaleString("ro-RO",{
+    minimumFractionDigits:2,
+    maximumFractionDigits:2
   }) + " €";
 }
 
-function makeId() {
-  return Date.now().toString(36) +
-    Math.random().toString(36).slice(2, 8);
+function escapeHtml(value){
+  return String(value ?? "").replace(/[&<>"']/g,function(char){
+    return {
+      "&":"&amp;",
+      "<":"&lt;",
+      ">":"&gt;",
+      '"':"&quot;",
+      "'":"&#39;"
+    }[char];
+  });
 }
 
-function log(message) {
-  logs.unshift(
-    new Date().toLocaleString("ro-RO") + " – " + message
+function setStatus(id,message,type=""){
+  const node=el(id);
+  if(!node)return;
+  node.textContent=message;
+  node.className="status "+type;
+}
+
+function recordActivity(message){
+  appData.activity=Array.isArray(appData.activity)?appData.activity:[];
+  appData.activity.unshift({
+    message:String(message),
+    date:new Date().toISOString()
+  });
+  appData.activity=appData.activity.slice(0,30);
+  saveLocal();
+  renderActivity();
+}
+
+function loadLocal(){
+  try{
+    const raw=localStorage.getItem(STORAGE_KEY);
+    if(raw){
+      const parsed=JSON.parse(raw);
+      if(parsed && typeof parsed==="object"){
+        appData={...appData,...parsed};
+      }
+    }
+  }catch(error){
+    console.error("Local storage error:",error);
+  }
+
+  appData.finance=Array.isArray(appData.finance)?appData.finance:[];
+  appData.clients=Array.isArray(appData.clients)?appData.clients:[];
+  appData.tasks=Array.isArray(appData.tasks)?appData.tasks:[];
+  appData.chat=Array.isArray(appData.chat)?appData.chat:[];
+  appData.activity=Array.isArray(appData.activity)?appData.activity:[];
+  appData.capital=Number(appData.capital)||0;
+}
+
+function saveLocal(){
+  try{
+    localStorage.setItem(STORAGE_KEY,JSON.stringify(appData));
+  }catch(error){
+    console.error("Save error:",error);
+  }
+  renderAll();
+  scheduleCloudSync();
+}
+
+// ================================================
+// AUTHENTICATION
+// ================================================
+try{
+  firebase.initializeApp(firebaseConfig);
+  auth=firebase.auth();
+  db=firebase.firestore();
+
+  auth.onAuthStateChanged(async function(user){
+    currentUser=user||null;
+
+    if(user){
+      el("authScreen").classList.add("hidden");
+      el("app").classList.remove("hidden");
+      el("userEmail").textContent=user.email||"Cont autentificat";
+
+      workspaceRef=db.collection("agent_x_users")
+        .doc(user.uid)
+        .collection("private")
+        .doc("workspace");
+
+      await loadCloud();
+      renderAll();
+      setStatus("cloudStatus","Conectat la Firebase","ok");
+      setStatus("aiStatus","Backend disponibil pentru testare");
+      el("systemInfo").textContent=
+        "Utilizator autentificat: "+user.email+
+        "\nFirebase project: "+firebaseConfig.projectId+
+        "\nBackend: /api/chat"+
+        "\nKraken: /api/kraken"+
+        "\nFrontend: 1.0";
+
+    }else{
+      el("authScreen").classList.remove("hidden");
+      el("app").classList.add("hidden");
+      setStatus("cloudStatus","Neautentificat");
+    }
+  });
+
+}catch(error){
+  console.error(error);
+  el("authMessage").textContent="Eroare Firebase: "+error.message;
+}
+
+async function login(){
+  const email=el("email").value.trim();
+  const password=el("password").value;
+
+  try{
+    setStatus("authMessage","Se autentifică...");
+    await auth.signInWithEmailAndPassword(email,password);
+    setStatus("authMessage","Autentificare reușită.","ok");
+  }catch(error){
+    setStatus("authMessage",error.message,"error");
+  }
+}
+
+async function register(){
+  const email=el("email").value.trim();
+  const password=el("password").value;
+
+  try{
+    if(password.length<6)throw new Error("Parola trebuie să aibă minimum 6 caractere.");
+    setStatus("authMessage","Se creează contul...");
+    await auth.createUserWithEmailAndPassword(email,password);
+    setStatus("authMessage","Cont creat.","ok");
+  }catch(error){
+    setStatus("authMessage",error.message,"error");
+  }
+}
+
+async function resetPassword(){
+  const email=el("email").value.trim();
+
+  try{
+    if(!email)throw new Error("Introdu adresa de email.");
+    await auth.sendPasswordResetEmail(email);
+    setStatus("authMessage","Email de resetare trimis.","ok");
+  }catch(error){
+    setStatus("authMessage",error.message,"error");
+  }
+}
+
+async function logout(){
+  if(!auth)return;
+  await syncCloud();
+  await auth.signOut();
+}
+
+// ================================================
+// CLOUD MEMORY
+// ================================================
+async function loadCloud(){
+  if(!workspaceRef)return;
+
+  try{
+    const snapshot=await workspaceRef.get();
+
+    if(snapshot.exists){
+      const cloud=snapshot.data()||{};
+      const cloudData=cloud.appData;
+
+      if(cloudData && typeof cloudData==="object"){
+        appData={...appData,...cloudData};
+        loadLocalAfterCloud();
+      }
+    }
+
+    setStatus("cloudStatus","Memorie sincronizată în cloud.","ok");
+  }catch(error){
+    console.error("Cloud read:",error);
+    setStatus("cloudStatus","Eroare cloud: "+error.message,"error");
+  }
+}
+
+function loadLocalAfterCloud(){
+  appData.finance=Array.isArray(appData.finance)?appData.finance:[];
+  appData.clients=Array.isArray(appData.clients)?appData.clients:[];
+  appData.tasks=Array.isArray(appData.tasks)?appData.tasks:[];
+  appData.chat=Array.isArray(appData.chat)?appData.chat:[];
+  appData.activity=Array.isArray(appData.activity)?appData.activity:[];
+  appData.capital=Number(appData.capital)||0;
+  localStorage.setItem(STORAGE_KEY,JSON.stringify(appData));
+}
+
+function scheduleCloudSync(){
+  if(!workspaceRef)return;
+  clearTimeout(cloudTimer);
+  cloudTimer=setTimeout(syncCloud,1200);
+}
+
+async function syncCloud(){
+  if(!workspaceRef)return false;
+
+  try{
+    await workspaceRef.set({
+      appData:appData,
+      frontendUpdatedAt:firebase.firestore.FieldValue.serverTimestamp()
+    },{merge:true});
+
+    setStatus("cloudStatus","Memorie sincronizată în cloud.","ok");
+    setStatus("systemStatus","Sincronizare reușită.","ok");
+    return true;
+  }catch(error){
+    console.error("Cloud sync:",error);
+    setStatus("cloudStatus","Sincronizare eșuată: "+error.message,"error");
+    setStatus("systemStatus","Eroare cloud: "+error.message,"error");
+    return false;
+  }
+}
+
+// ================================================
+// NAVIGATION
+// ================================================
+function showSection(id,button){
+  document.querySelectorAll(".section").forEach(section=>{
+    section.classList.remove("active");
+  });
+  document.querySelectorAll("nav button").forEach(item=>{
+    item.classList.remove("active");
+  });
+
+  el(id).classList.add("active");
+  if(button)button.classList.add("active");
+}
+
+// ================================================
+// CHAT ENGINE
+// ================================================
+function renderChat(){
+  const box=el("chatBox");
+  if(!box)return;
+
+  box.innerHTML="";
+
+  chatMessages.forEach(message=>{
+    const div=document.createElement("div");
+    div.className="message "+(message.role==="user"?"user":"agent");
+
+    const who=document.createElement("div");
+    who.className="who";
+    who.textContent=message.role==="user"?"TU":"AGENT X";
+
+    const content=document.createElement("div");
+    content.textContent=message.content||"";
+
+    div.appendChild(who);
+    div.appendChild(content);
+    box.appendChild(div);
+  });
+
+  box.scrollTop=box.scrollHeight;
+}
+
+function saveChat(){
+  appData.chat=chatMessages.slice(-60);
+  saveLocal();
+}
+
+function quickMessage(message){
+  el("chatInput").value=message;
+  showSection("assistant",document.querySelectorAll("nav button")[1]);
+  sendMessage();
+}
+
+async function sendMessage(){
+  if(busy)return;
+
+  const input=el("chatInput");
+  const message=input.value.trim();
+
+  if(!message)return;
+  if(!currentUser){
+    setStatus("chatStatus","Trebuie să fii autentificat.","error");
+    return;
+  }
+
+  busy=true;
+  el("sendButton").disabled=true;
+  input.value="";
+
+  chatMessages.push({role:"user",content:message});
+  renderChat();
+  saveChat();
+
+  setStatus("chatStatus","Agent X analizează solicitarea...");
+
+  try{
+    const token=await currentUser.getIdToken();
+
+    const response=await fetch("/api/chat",{
+      method:"POST",
+      headers:{
+        "Content-Type":"application/json",
+        "Authorization":"Bearer "+token
+      },
+      body:JSON.stringify({
+        messages:chatMessages.slice(-8)
+      })
+    });
+
+    const raw=await response.text();
+    let data;
+
+    try{
+      data=JSON.parse(raw);
+    }catch(parseError){
+      throw new Error(
+        "Serverul nu a returnat JSON valid. HTTP "+
+        response.status+
+        ". Răspuns: "+raw.slice(0,500)
+      );
+    }
+
+    if(!response.ok){
+      throw new Error(
+        data.details||data.error||("Eroare HTTP "+response.status)
+      );
+    }
+
+    const answer=data.response||data.reply||data.message;
+
+    if(!answer){
+      throw new Error("Backend-ul nu a returnat text. "+JSON.stringify(data).slice(0,400));
+    }
+
+    chatMessages.push({
+      role:"assistant",
+      content:String(answer)
+    });
+
+    setStatus("chatStatus",
+      "Răspuns primit · Backend "+(data.version||"disponibil"),
+      "ok"
+    );
+
+    setStatus("aiStatus","Groq: răspuns primit","ok");
+    recordActivity("Agent X a răspuns la o solicitare.");
+
+  }catch(error){
+    console.error("Chat error:",error);
+
+    chatMessages.push({
+      role:"assistant",
+      content:"EROARE: "+error.message
+    });
+
+    setStatus("chatStatus",error.message,"error");
+    setStatus("aiStatus","Eroare AI","error");
+
+  }finally{
+    busy=false;
+    el("sendButton").disabled=false;
+    renderChat();
+    saveChat();
+  }
+}
+
+function clearChat(){
+  if(!confirm("Ștergi conversația salvată local?"))return;
+  chatMessages=[];
+  appData.chat=[];
+  renderChat();
+  saveLocal();
+  setStatus("chatStatus","Conversație locală ștearsă.");
+}
+
+el("chatInput").addEventListener("keydown",function(event){
+  if(event.key==="Enter"&&!event.shiftKey){
+    event.preventDefault();
+    sendMessage();
+  }
+});
+
+// ================================================
+// BUSINESS
+// ================================================
+function researchIdea(){
+  const idea=el("businessIdea").value.trim();
+  if(!idea){
+    alert("Scrie mai întâi ideea de afacere.");
+    return;
+  }
+
+  quickMessage(
+    "Analizează această idee de afacere: "+idea+
+    ". Vreau un plan legal, realist, cu investiție inițială zero, "+
+    "clienți potențiali, modalități de monetizare, riscuri și pași concreți."
   );
-
-  logs = logs.slice(0, 30);
-  save("ax_logs", logs);
-  renderLogs();
 }
 
-// ======================================================
-// CLIENȚI
-// ======================================================
+// ================================================
+// FINANCE
+// ================================================
+function addFinance(){
+  const type=el("financeType").value;
+  const amount=Number(el("financeAmount").value);
+  const description=el("financeDescription").value.trim();
 
-function addClient() {
-  const name = document.getElementById("clientName").value.trim();
-  const phone = document.getElementById("clientPhone").value.trim();
-  const email = document.getElementById("clientEmail").value.trim();
-  const notes = document.getElementById("clientNotes").value.trim();
+  if(!Number.isFinite(amount)||amount<=0){
+    alert("Introdu o sumă validă.");
+    return;
+  }
 
-  if (!name) {
+  appData.finance.unshift({
+    id:Date.now(),
+    type,
+    amount,
+    description,
+    date:new Date().toISOString()
+  });
+
+  if(type==="capital"){
+    appData.capital+=amount;
+  }
+
+  el("financeAmount").value="";
+  el("financeDescription").value="";
+
+  recordActivity("Tranzacție financiară înregistrată.");
+  saveLocal();
+}
+
+function deleteFinance(id){
+  const item=appData.finance.find(x=>x.id===id);
+  if(item && item.type==="capital"){
+    appData.capital=Math.max(0,appData.capital-item.amount);
+  }
+
+  appData.finance=appData.finance.filter(x=>x.id!==id);
+  saveLocal();
+}
+
+function renderFinance(){
+  let income=0,expense=0,capital=0;
+
+  appData.finance.forEach(item=>{
+    if(item.type==="income")income+=Number(item.amount)||0;
+    if(item.type==="expense")expense+=Number(item.amount)||0;
+    if(item.type==="capital")capital+=Number(item.amount)||0;
+  });
+
+  el("incomeDisplay").textContent=money(income);
+  el("expenseDisplay").textContent=money(expense);
+  el("capitalDisplay").textContent=money(capital);
+
+  const percent=Math.min(100,(capital/1000000)*100);
+  el("goalProgress").style.width=percent+"%";
+  el("goalPercent").textContent="Progres capital: "+percent.toFixed(5)+"%";
+
+  el("financeList").innerHTML=appData.finance.map(item=>`
+    <div class="list-item">
+      <b>${escapeHtml(item.description||"Tranzacție")}</b>
+      <div>${escapeHtml(item.type)} · ${money(item.amount)}</div>
+      <small>${escapeHtml(new Date(item.date).toLocaleString("ro-RO"))}</small>
+      <button class="red" style="float:right" onclick="deleteFinance(${Number(item.id)})">Șterge</button>
+      <div style="clear:both"></div>
+    </div>
+  `).join("")||'<p class="muted">Nu există tranzacții.</p>';
+}
+
+// ================================================
+// CRM LOCAL
+// ================================================
+function addClient(){
+  const name=el("clientName").value.trim();
+  const contact=el("clientContact").value.trim();
+  const notes=el("clientNotes").value.trim();
+
+  if(!name){
     alert("Introdu numele clientului.");
     return;
   }
 
-  clients.unshift({
-    id: makeId(),
+  appData.clients.unshift({
+    id:Date.now(),
     name,
-    phone,
-    email,
+    contact,
     notes,
-    createdAt: new Date().toISOString()
+    date:new Date().toISOString()
   });
 
-  save("ax_clients", clients);
+  el("clientName").value="";
+  el("clientContact").value="";
+  el("clientNotes").value="";
 
-  document.getElementById("clientName").value = "";
-  document.getElementById("clientPhone").value = "";
-  document.getElementById("clientEmail").value = "";
-  document.getElementById("clientNotes").value = "";
-
-  log("Client nou înregistrat: " + name);
-  render();
+  recordActivity("Client adăugat în CRM local.");
+  saveLocal();
 }
 
-function deleteClient(id) {
-  const client = clients.find(c => c.id === id);
-  if (!client) return;
-
-  if (orders.some(o => o.clientId === id)) {
-    alert("Clientul are comenzi înregistrate. Gestionează comenzile înainte de ștergere.");
-    return;
-  }
-
-  if (!confirm("Ștergi clientul " + client.name + "?")) return;
-
-  clients = clients.filter(c => c.id !== id);
-  save("ax_clients", clients);
-  log("Client șters: " + client.name);
-  render();
+function deleteClient(id){
+  appData.clients=appData.clients.filter(x=>x.id!==id);
+  saveLocal();
 }
 
-function renderClients() {
-  const search = (
-    document.getElementById("clientSearch")?.value || ""
-  ).toLowerCase();
-
-  const filtered = clients.filter(c =>
-    [c.name, c.phone, c.email, c.notes]
-      .some(v => String(v || "").toLowerCase().includes(search))
-  );
-
-  document.getElementById("clientList").innerHTML =
-    filtered.length
-      ? filtered.map(c => `
-        <div class="item">
-          <strong>${escapeText(c.name)}</strong><br>
-          ${c.phone ? "📞 " + escapeText(c.phone) + "<br>" : ""}
-          ${c.email ? "✉️ " + escapeText(c.email) + "<br>" : ""}
-          ${c.notes ? "<small>" + escapeText(c.notes) + "</small><br>" : ""}
-          <small>Adăugat: ${escapeText(
-            new Date(c.createdAt).toLocaleDateString("ro-RO")
-          )}</small>
-          <div class="actions">
-            <button class="danger" onclick="deleteClient('${c.id}')">Șterge client</button>
-          </div>
-        </div>
-      `).join("")
-      : '<p class="muted">Nu există clienți care să corespundă căutării.</p>';
-
-  const select = document.getElementById("orderClient");
-  const selected = select.value;
-
-  select.innerHTML =
-    '<option value="">Selectează clientul</option>' +
-    clients.map(c =>
-      `<option value="${escapeText(c.id)}">${escapeText(c.name)}</option>`
-    ).join("");
-
-  if (clients.some(c => c.id === selected)) {
-    select.value = selected;
-  }
-}
-
-// ======================================================
-// COMENZI
-// ======================================================
-
-function addOrder() {
-  const clientId = document.getElementById("orderClient").value;
-  const title = document.getElementById("orderTitle").value.trim();
-  const value = Number(document.getElementById("orderValue").value);
-  const advance = Number(document.getElementById("orderAdvance").value || 0);
-  const deadline = document.getElementById("orderDeadline").value;
-  const status = document.getElementById("orderStatus").value;
-  const payment = document.getElementById("orderPayment").value;
-  const notes = document.getElementById("orderNotes").value.trim();
-
-  if (!clientId) {
-    alert("Selectează clientul.");
-    return;
-  }
-
-  if (!title || !Number.isFinite(value) || value <= 0) {
-    alert("Completează descrierea și o valoare validă.");
-    return;
-  }
-
-  if (!Number.isFinite(advance) || advance < 0 || advance > value) {
-    alert("Avansul trebuie să fie între 0 și valoarea comenzii.");
-    return;
-  }
-
-  const client = clients.find(c => c.id === clientId);
-
-  if (!client) {
-    alert("Clientul selectat nu mai există.");
-    return;
-  }
-
-  let amountPaid = advance;
-
-  if (payment === "Achitată integral") amountPaid = value;
-  if (payment === "Neplătită") amountPaid = 0;
-
-  orders.unshift({
-    id: makeId(),
-    clientId,
-    clientName: client.name,
-    title,
-    value,
-    amountPaid,
-    deadline,
-    status,
-    payment: amountPaid >= value
-      ? "Achitată integral"
-      : amountPaid > 0
-        ? "Avans achitat"
-        : "Neplătită",
-    notes,
-    createdAt: new Date().toISOString()
-  });
-
-  save("ax_orders", orders);
-
-  document.getElementById("orderTitle").value = "";
-  document.getElementById("orderValue").value = "";
-  document.getElementById("orderAdvance").value = "";
-  document.getElementById("orderDeadline").value = "";
-  document.getElementById("orderStatus").value = "Nouă";
-  document.getElementById("orderPayment").value = "Neplătită";
-  document.getElementById("orderNotes").value = "";
-
-  log("Comandă înregistrată pentru " + client.name + ": " + title);
-  render();
-}
-
-function updateOrderStatus(id, value) {
-  const order = orders.find(o => o.id === id);
-  if (!order) return;
-
-  order.status = value;
-  save("ax_orders", orders);
-  log("Status comandă actualizat: " + order.title + " – " + value);
-  render();
-}
-
-function updateOrderPayment(id, value) {
-  const order = orders.find(o => o.id === id);
-  if (!order) return;
-
-  const total = Number(order.value) || 0;
-
-  if (value === "Achitată integral") {
-    order.amountPaid = total;
-  } else if (value === "Neplătită") {
-    order.amountPaid = 0;
-  } else if (
-    value === "Avans achitat" &&
-    Number(order.amountPaid) >= total
-  ) {
-    order.amountPaid = 0;
-  }
-
-  order.payment = value;
-  save("ax_orders", orders);
-  log("Plată actualizată pentru comanda: " + order.title);
-  render();
-}
-
-function updateOrderAdvance(id, amount) {
-  const order = orders.find(o => o.id === id);
-  if (!order) return;
-
-  const paid = Number(amount);
-  const total = Number(order.value);
-
-  if (!Number.isFinite(paid) || paid < 0 || paid > total) {
-    alert("Suma încasată trebuie să fie între 0 și valoarea comenzii.");
-    renderOrders();
-    return;
-  }
-
-  order.amountPaid = paid;
-  order.payment = paid >= total
-    ? "Achitată integral"
-    : paid > 0
-      ? "Avans achitat"
-      : "Neplătită";
-
-  save("ax_orders", orders);
-  log("Încasare actualizată pentru comanda: " + order.title);
-  render();
-}
-
-function deleteOrder(id) {
-  const order = orders.find(o => o.id === id);
-  if (!order) return;
-
-  if (!confirm("Ștergi comanda „" + order.title + "”?")) return;
-
-  orders = orders.filter(o => o.id !== id);
-  save("ax_orders", orders);
-  log("Comandă ștearsă: " + order.title);
-  render();
-}
-
-function renderOrders() {
-  const search = (
-    document.getElementById("orderSearch")?.value || ""
-  ).toLowerCase();
-
-  const filtered = orders.filter(o =>
-    [o.title, o.clientName, o.status, o.payment]
-      .some(v => String(v || "").toLowerCase().includes(search))
-  );
-
-  document.getElementById("orderList").innerHTML =
-    filtered.length
-      ? filtered.map(o => {
-          const total = Number(o.value) || 0;
-          const paid = Number(o.amountPaid) || 0;
-          const remaining = Math.max(0, total - paid);
-
-          return `
-            <div class="item">
-              <strong>${escapeText(o.title)}</strong><br>
-              <span class="muted">Client: ${escapeText(o.clientName || "Client necunoscut")}</span>
-              <p>Valoare: <strong>${euro(total)}</strong></p>
-              <p>Încasat: ${euro(paid)} | Rest: ${euro(remaining)}</p>
-              <p>
-                <span class="tag">${escapeText(o.status)}</span>
-                <span class="tag">${escapeText(o.payment)}</span>
-              </p>
-              <p class="muted">Termen: ${o.deadline ? escapeText(o.deadline) : "Nespecificat"}</p>
-              ${o.notes ? "<p>" + escapeText(o.notes) + "</p>" : ""}
-              <label>Modifică statusul comenzii</label>
-              <select onchange="updateOrderStatus('${o.id}',this.value)">
-                ${["Nouă","În lucru","Finalizată","Livrată","Anulată"].map(s =>
-                  `<option value="${s}" ${o.status === s ? "selected" : ""}>${s}</option>`
-                ).join("")}
-              </select>
-              <label>Modifică plata</label>
-              <select onchange="updateOrderPayment('${o.id}',this.value)">
-                ${["Neplătită","Avans achitat","Achitată integral"].map(s =>
-                  `<option value="${s}" ${o.payment === s ? "selected" : ""}>${s}</option>`
-                ).join("")}
-              </select>
-              <label>Sumă efectiv încasată (€)</label>
-              <input type="number" min="0" max="${total}" step="0.01"
-                value="${paid}" id="paid-${o.id}">
-              <button class="secondary" onclick="updateOrderAdvance('${o.id}',document.getElementById('paid-${o.id}').value)">
-                Salvează încasarea
-              </button>
-              <button class="danger" onclick="deleteOrder('${o.id}')">Șterge comanda</button>
-            </div>
-          `;
-        }).join("")
-      : '<p class="muted">Nu există comenzi înregistrate.</p>';
-
-  updateCommercialStats();
-}
-
-function updateCommercialStats() {
-  const total = orders.reduce(
-    (s, o) => s + (Number(o.value) || 0), 0
-  );
-
-  const paid = orders.reduce(
-    (s, o) => s + (Number(o.amountPaid) || 0), 0
-  );
-
-  document.getElementById("totalClients").textContent = clients.length;
-  document.getElementById("totalOrders").textContent = orders.length;
-  document.getElementById("ordersValue").textContent = euro(total);
-  document.getElementById("ordersPaid").textContent = euro(paid);
-  document.getElementById("ordersDue").textContent =
-    euro(Math.max(0, total - paid));
-}
-
-// ======================================================
-// BUSINESS INTELLIGENCE
-// ======================================================
-
-function analyzeBusiness() {
-  const name = document.getElementById("businessName").value.trim();
-  const description = document.getElementById("businessDescription").value.trim();
-  const investment = Number(document.getElementById("businessInvestment").value);
-  const revenue = Number(document.getElementById("businessRevenue").value);
-  const costs = Number(document.getElementById("businessCosts").value);
-  const risk = document.getElementById("businessRisk").value;
-
-  if (!name || !Number.isFinite(investment) ||
-      !Number.isFinite(revenue) || !Number.isFinite(costs) ||
-      investment < 0 || revenue < 0 || costs < 0) {
-    alert("Completează numele și toate valorile cu sume valide.");
-    return;
-  }
-
-  const profit = revenue - costs;
-  const margin = revenue > 0 ? profit / revenue * 100 : 0;
-  const recovery = profit > 0 ? investment / profit : null;
-
-  businessHistory.unshift({
-    name,
-    description,
-    investment,
-    revenue,
-    costs,
-    profit,
-    margin,
-    recovery,
-    risk,
-    date: new Date().toLocaleDateString("ro-RO")
-  });
-
-  businessHistory = businessHistory.slice(0, 30);
-  save("ax_business", businessHistory);
-
-  document.getElementById("businessResult").innerHTML = `
-    <strong>${escapeText(name)}</strong>
-    <p>Profit lunar estimat: <strong>${euro(profit)}</strong></p>
-    <p>Marjă estimată: ${margin.toFixed(2)}%</p>
-    <p>Investiție: ${euro(investment)}</p>
-    <p>Risc declarat: ${escapeText(risk)}</p>
-    <p>Recuperarea investiției: ${
-      recovery === null
-        ? "Nu poate fi estimată fără profit pozitiv"
-        : recovery.toFixed(1) + " luni"
-    }</p>
-    <small>Estimare introdusă de utilizator, nu profit garantat.</small>
-  `;
-
-  log("Oportunitate analizată: " + name);
-  renderBusinessHistory();
-}
-
-function renderBusinessHistory() {
-  document.getElementById("businessHistory").innerHTML =
-    businessHistory.map((b, i) => `
-      <div class="item">
-        <strong>${escapeText(b.name)}</strong><br>
-        ${escapeText(b.date)} |
-        Profit estimat: ${euro(b.profit)} / lună
-        <br>
-        <button class="secondary" onclick="showBusiness(${i})">Vezi analiza</button>
-      </div>
-    `).join("");
-}
-
-function showBusiness(i) {
-  const b = businessHistory[i];
-  if (!b) return;
-
-  document.getElementById("businessName").value = b.name;
-  document.getElementById("businessDescription").value = b.description || "";
-  document.getElementById("businessInvestment").value = b.investment;
-  document.getElementById("businessRevenue").value = b.revenue;
-  document.getElementById("businessCosts").value = b.costs;
-  document.getElementById("businessRisk").value = b.risk;
-
-  document.getElementById("businessResult").innerHTML = `
-    <strong>${escapeText(b.name)}</strong>
-    <p>Profit lunar estimat: ${euro(b.profit)}</p>
-    <p>Marjă: ${Number(b.margin).toFixed(2)}%</p>
-    <p>Investiție: ${euro(b.investment)}</p>
-    <p>Risc declarat: ${escapeText(b.risk)}</p>
-    <p>Recuperare estimată: ${
-      b.recovery === null
-        ? "Nedeterminată"
-        : Number(b.recovery).toFixed(1) + " luni"
-    }</p>
-  `;
-}
-
-// ======================================================
-// FINANCE
-// ======================================================
-
-function addTransaction(type) {
-  const description =
-    document.getElementById("financeDescription").value.trim();
-
-  const amount = Number(
-    document.getElementById("financeAmount").value
-  );
-
-  if (!description || !Number.isFinite(amount) || amount <= 0) {
-    alert("Introdu descrierea și o sumă validă.");
-    return;
-  }
-
-  transactions.unshift({
-    type,
-    description,
-    amount,
-    date: new Date().toLocaleDateString("ro-RO")
-  });
-
-  save("ax_finance", transactions);
-
-  document.getElementById("financeDescription").value = "";
-  document.getElementById("financeAmount").value = "";
-
-  log(type === "income"
-    ? "Venit înregistrat."
-    : "Cheltuială înregistrată."
-  );
-
-  renderFinance();
-}
-
-function renderFinance() {
-  const income = transactions
-    .filter(t => t.type === "income")
-    .reduce((sum, t) => sum + Number(t.amount), 0);
-
-  const expenses = transactions
-    .filter(t => t.type === "expense")
-    .reduce((sum, t) => sum + Number(t.amount), 0);
-
-  document.getElementById("financeIncome").textContent = euro(income);
-  document.getElementById("financeExpenses").textContent = euro(expenses);
-  document.getElementById("financeProfit").textContent =
-    euro(income - expenses);
-
-  document.getElementById("financeHistory").innerHTML =
-    transactions.map(t => `
-      <div class="item">
-        ${escapeText(t.date)} – ${escapeText(t.description)}:
-        ${t.type === "income" ? "+" : "-"}${euro(t.amount)}
-      </div>
-    `).join("");
-}
-
-// ======================================================
-// CAPITAL
-// ======================================================
-
-function saveCapital() {
-  capital = Math.max(
-    0,
-    Number(document.getElementById("capital").value) || 0
-  );
-
-  save("ax_capital", capital);
-  updateProgress();
-  log("Progres financiar actualizat.");
-}
-
-function updateProgress() {
-  document.getElementById("progress").textContent =
-    "Progres: " +
-    Math.min(100, capital / 1000000 * 100).toFixed(4) +
-    "%";
-}
-
-// ======================================================
-// CHAT - CORECTAT DATA.RESPONSE
-// ======================================================
-
-function renderChat() {
-  const box = document.getElementById("chatHistory");
-
-  if (!chatMessages.length) {
-    box.innerHTML = `
-      <div class="message assistant">
-        <strong>AGENT X</strong>
-        Sunt pregătit. Spune-mi ce obiectiv vrei să analizăm.
-      </div>`;
-    return;
-  }
-
-  box.innerHTML = chatMessages.map(m => `
-    <div class="message ${m.role === "user" ? "user" : "assistant"}">
-      <strong>${m.role === "user" ? "TU" : "AGENT X"}</strong>
-      ${escapeText(m.content)}
+function renderClients(){
+  el("clientList").innerHTML=appData.clients.map(client=>`
+    <div class="list-item">
+      <b>${escapeHtml(client.name)}</b>
+      <div>${escapeHtml(client.contact||"Fără contact")}</div>
+      <small>${escapeHtml(client.notes||"Fără note")}</small>
+      <button class="red" style="float:right" onclick="deleteClient(${Number(client.id)})">Șterge</button>
+      <div style="clear:both"></div>
     </div>
-  `).join("");
-
-  box.scrollTop = box.scrollHeight;
+  `).join("")||'<p class="muted">Nu există clienți locali.</p>';
 }
 
-async function addTask() {
-  const input = document.getElementById("task");
-  const button = document.getElementById("sendButton");
-  const value = input.value.trim();
-
-  if (!value || button.disabled) return;
-
-  if (!currentUser) {
-    alert("Conectează-te la contul Agent X înainte de a trimite mesaje.");
+// ================================================
+// KRAKEN
+// ================================================
+async function checkKraken(){
+  if(!currentUser){
+    setStatus("krakenStatus","Autentificare necesară.","error");
     return;
   }
 
-  input.value = "";
+  el("krakenResult").textContent="Se verifică portofoliul...";
+  setStatus("krakenStatus","Se conectează...");
 
-  tasks.unshift({ text: value, done: false });
-  tasks = tasks.slice(0, 100);
-  save("ax_tasks", tasks);
+  try{
+    const token=await currentUser.getIdToken();
 
-  chatMessages.push({
-    role: "user",
-    content: value
-  });
-
-  chatMessages = chatMessages.slice(-40);
-  save("ax_chat", chatMessages);
-
-  log("Comandă trimisă către Agent X.");
-
-  button.disabled = true;
-  button.textContent = "Agent X gândește...";
-
-  document.getElementById("aiStatus").textContent =
-    "● AI procesează mesajul...";
-
-  renderChat();
-
-  try {
-    const idToken = await currentUser.getIdToken();
-
-    const response = await fetch("/api/chat", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "Authorization": `Bearer ${idToken}`
+    const response=await fetch("/api/kraken",{
+      method:"POST",
+      headers:{
+        "Content-Type":"application/json",
+        "Authorization":"Bearer "+token
       },
-      body: JSON.stringify({
-        messages: chatMessages.slice(-20)
-      })
+      body:JSON.stringify({})
     });
 
+    const raw=await response.text();
     let data;
 
-    try {
-      data = await response.json();
-    } catch {
+    try{
+      data=JSON.parse(raw);
+    }catch(error){
       throw new Error(
-        "Serverul a trimis un răspuns care nu este JSON valid."
+        "Răspuns Kraken invalid. HTTP "+
+        response.status+". "+raw.slice(0,400)
       );
     }
 
-    console.log("AGENT X API STATUS:", response.status);
-    console.log("AGENT X API RESPONSE:", data);
-
-    if (!response.ok) {
-      throw new Error(
-        data.details ||
-        data.error ||
-        `Eroare server HTTP ${response.status}`
-      );
+    if(!response.ok||!data.connected){
+      throw new Error(data.error||data.details||"Conexiune Kraken eșuată.");
     }
 
-    // IMPORTANT:
-    // Backend-ul 0.9.1 trimite data.response, nu data.reply.
-    const answer =
-      typeof data.response === "string" && data.response.trim()
-        ? data.response.trim()
-        : typeof data.reply === "string" && data.reply.trim()
-          ? data.reply.trim()
-          : "";
+    setStatus("krakenStatus","Conectat la Kraken","ok");
 
-    if (!answer) {
-      throw new Error(
-        "Serverul a răspuns fără text în câmpul response. Verifică logurile Vercel."
-      );
-    }
+    const assets=Array.isArray(data.assets)?data.assets:[];
 
-    chatMessages.push({
-      role: "assistant",
-      content: answer
-    });
+    el("krakenResult").innerHTML=`
+      <div class="stat">
+        <small>VALOARE TOTALĂ PORTOFOLIU</small>
+        <strong>${money(data.totalEUR)}</strong>
+      </div>
+      <p class="muted">Monedă de referință: EUR</p>
+      <table>
+        <thead>
+          <tr><th>Activ</th><th>Cantitate</th><th>Valoare EUR</th></tr>
+        </thead>
+        <tbody>
+          ${assets.map(asset=>`
+            <tr>
+              <td>${escapeHtml(asset.asset)}</td>
+              <td>${escapeHtml(asset.amount)}</td>
+              <td>${money(asset.valueEUR)}</td>
+            </tr>
+          `).join("")}
+        </tbody>
+      </table>
+    `;
 
-    chatMessages = chatMessages.slice(-40);
-    save("ax_chat", chatMessages);
+    recordActivity("Portofoliu Kraken actualizat.");
 
-    document.getElementById("aiStatus").textContent =
-      "● AI conectat – răspuns primit";
-
-    document.getElementById("memoryStatus").textContent =
-      "● Răspuns primit; memoria este gestionată de server.";
-
-    log("Agent X a răspuns.");
-
-  } catch (error) {
-    console.error("AGENT X FRONTEND ERROR:", error);
-
-    chatMessages.push({
-      role: "assistant",
-      content: "Nu am putut obține un răspuns: " + error.message
-    });
-
-    chatMessages = chatMessages.slice(-40);
-    save("ax_chat", chatMessages);
-
-    document.getElementById("aiStatus").textContent =
-      "● Eroare la conectarea AI";
-
-    log("Eroare AI: " + error.message);
-
-  } finally {
-    button.disabled = false;
-    button.textContent = "Trimite către Agent X";
-    render();
+  }catch(error){
+    console.error("Kraken:",error);
+    setStatus("krakenStatus","Eroare Kraken","error");
+    el("krakenResult").textContent=error.message;
   }
 }
 
-function clearChat() {
-  if (!confirm("Ștergi istoricul conversației cu Agent X?")) return;
+// ================================================
+// TASKS
+// ================================================
+function addTaskLocal(){
+  const text=el("taskInput").value.trim();
 
-  chatMessages = [];
-  save("ax_chat", chatMessages);
-  renderChat();
-  log("Conversația a fost resetată.");
+  if(!text)return;
+
+  appData.tasks.unshift({
+    id:Date.now(),
+    text,
+    done:false
+  });
+
+  el("taskInput").value="";
+  recordActivity("Sarcină nouă adăugată.");
+  saveLocal();
 }
 
-// ======================================================
-// KRAKEN
-// ======================================================
-
-async function checkKraken() {
-  const status = document.getElementById("krakenStatus");
-  const capitalElement = document.getElementById("krakenCapital");
-  const details = document.getElementById("krakenDetails");
-
-  status.textContent = "● Se verifică...";
-  capitalElement.textContent = "--";
-  details.textContent = "";
-
-  try {
-    const response = await fetch("/api/kraken", {
-      method: "POST"
-    });
-
-    const data = await response.json();
-
-    if (!response.ok || !data.connected) {
-      throw new Error(data.error || "Conectare eșuată");
-    }
-
-    status.textContent = "● Conectat la Kraken";
-    capitalElement.textContent = euro(data.totalEUR);
-
-    details.innerHTML = (data.assets || []).map(asset => `
-      <div class="item">
-        <strong>${escapeText(asset.asset)}</strong>:
-        ${escapeText(String(asset.amount))}
-        <br>
-        <small>${
-          asset.valueEUR == null
-            ? "Preț EUR indisponibil"
-            : euro(asset.valueEUR)
-        }</small>
-      </div>
-    `).join("");
-
-    log("Portofoliul Kraken a fost actualizat.");
-
-  } catch (error) {
-    status.textContent = "● Eroare Kraken";
-    details.textContent = error.message;
-    log("Kraken: " + error.message);
-  }
+function toggleTask(id){
+  const task=appData.tasks.find(x=>x.id===id);
+  if(task)task.done=!task.done;
+  saveLocal();
 }
 
-// ======================================================
-// SARCINI
-// ======================================================
-
-function finishTask(i) {
-  if (!tasks[i]) return;
-
-  tasks[i].done = !tasks[i].done;
-  save("ax_tasks", tasks);
-  log("Starea unei sarcini a fost schimbată.");
+function deleteTask(id){
+  appData.tasks=appData.tasks.filter(x=>x.id!==id);
+  saveLocal();
 }
 
-function renderTasks() {
-  document.getElementById("tasks").innerHTML =
-    tasks.map((t, i) => `
-      <div class="item">
-        ${t.done ? "✅" : "📝"} ${escapeText(t.text)}
-        <button class="secondary" onclick="finishTask(${i})">
-          ${t.done ? "Redeschide" : "Finalizează"}
-        </button>
-      </div>
-    `).join("");
+function renderTasks(){
+  el("taskList").innerHTML=appData.tasks.map(task=>`
+    <div class="list-item">
+      <label style="display:inline">
+        <input type="checkbox" style="width:auto" ${task.done?"checked":""}
+          onchange="toggleTask(${Number(task.id)})">
+        <span style="${task.done?"text-decoration:line-through":""}">
+          ${escapeHtml(task.text)}
+        </span>
+      </label>
+      <button class="red" style="float:right" onclick="deleteTask(${Number(task.id)})">Șterge</button>
+      <div style="clear:both"></div>
+    </div>
+  `).join("")||'<p class="muted">Nu există sarcini.</p>';
 }
 
-function renderLogs() {
-  document.getElementById("logs").innerHTML =
-    logs.map(x =>
-      `<div class="item">${escapeText(x)}</div>`
-    ).join("");
+// ================================================
+// ACTIVITY
+// ================================================
+function renderActivity(){
+  const target=el("recentActivity");
+  if(!target)return;
+
+  target.innerHTML=appData.activity.slice(0,8).map(item=>`
+    <div class="list-item">
+      ${escapeHtml(item.message)}
+      <br><small>${escapeHtml(new Date(item.date).toLocaleString("ro-RO"))}</small>
+    </div>
+  `).join("")||"Nu există activitate înregistrată.";
 }
 
-// ======================================================
-// RENDER GENERAL
-// ======================================================
-
-function render() {
-  renderTasks();
-  renderLogs();
+// ================================================
+// RENDER
+// ================================================
+function renderAll(){
   renderFinance();
-  renderBusinessHistory();
-  renderChat();
   renderClients();
-  renderOrders();
+  renderTasks();
+  renderActivity();
+  renderChat();
 }
 
-// ======================================================
-// PORNIRE
-// ======================================================
+// ================================================
+// IMPORT / EXPORT
+// ================================================
+function exportData(){
+  const blob=new Blob(
+    [JSON.stringify(appData,null,2)],
+    {type:"application/json"}
+  );
 
-document.getElementById("capital").value = capital;
-updateProgress();
-render();
+  const url=URL.createObjectURL(blob);
+  const link=document.createElement("a");
+  link.href=url;
+  link.download="agent-x-backup.json";
+  link.click();
+  URL.revokeObjectURL(url);
+  setStatus("systemStatus","Backup exportat.","ok");
+}
 
+function importData(event){
+  const file=event.target.files[0];
+  if(!file)return;
+
+  const reader=new FileReader();
+
+  reader.onload=function(){
+    try{
+      const data=JSON.parse(reader.result);
+
+      if(!data||typeof data!=="object"||Array.isArray(data)){
+        throw new Error("Format JSON invalid.");
+      }
+
+      appData={
+        ...appData,
+        ...data
+      };
+
+      loadLocalAfterCloud();
+      saveLocal();
+      setStatus("systemStatus","Date importate cu succes.","ok");
+
+    }catch(error){
+      setStatus("systemStatus","Import eșuat: "+error.message,"error");
+    }
+  };
+
+  reader.readAsText(file);
+  event.target.value="";
+}
+
+// ================================================
+// START
+// ================================================
+loadLocal();
+
+chatMessages=appData.chat.filter(message=>
+  message &&
+  (message.role==="user"||message.role==="assistant") &&
+  typeof message.content==="string"
+).slice(-60);
+
+renderAll();
 </script>
 
 </body>
