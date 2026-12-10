@@ -1,23 +1,21 @@
-
 import admin from "firebase-admin";
 
 // ======================================================
-// AGENT X 0.9 GLOBAL
-// Firebase + Groq + Firecrawl + Cloud Memory
-// Business Intelligence + Leads + Autonomy Policy
+// AGENT X 0.9.1 GLOBAL
+// Firebase + Groq + Firecrawl + CRM + Cloud Memory
 // ======================================================
 
 const MODEL = "openai/gpt-oss-120b";
 
-const MAX_USER_MESSAGE = 2500;
-const MAX_MESSAGES = 12;
+const MAX_USER_MESSAGE = 1400;
+const MAX_MESSAGES = 8;
 const MAX_WEB_RESULTS = 3;
-const MAX_WEB_TEXT = 700;
-const MAX_MEMORY = 1200;
-const MAX_COMPLETION_TOKENS = 1400;
+const MAX_WEB_TEXT = 450;
+const MAX_MEMORY = 1000;
+const MAX_COMPLETION_TOKENS = 2048;
 
 const DEFAULT_POLICY = {
-  version: "0.9",
+  version: "0.9.1",
   scope: "GLOBAL",
   currency: "EUR",
   maxContractValue: 100000,
@@ -80,14 +78,12 @@ function clip(value, max) {
   return String(value || "").slice(0, max);
 }
 
-function getLastUserMessage(messages) {
-  for (let i = messages.length - 1; i >= 0; i--) {
-    if (messages[i]?.role === "user") {
-      return clip(messages[i].content, MAX_USER_MESSAGE);
-    }
+function safeJson(value, max = 2500) {
+  try {
+    return clip(JSON.stringify(value), max);
+  } catch {
+    return "{}";
   }
-
-  return "";
 }
 
 function cleanMessages(messages) {
@@ -104,16 +100,36 @@ function cleanMessages(messages) {
     }));
 }
 
-function safeJson(value) {
-  try {
-    return JSON.stringify(value);
-  } catch {
-    return "{}";
+function getLastUserMessage(messages) {
+  for (let i = messages.length - 1; i >= 0; i--) {
+    if (messages[i].role === "user") {
+      return messages[i].content;
+    }
   }
+
+  return "";
+}
+
+function extractText(content) {
+  if (typeof content === "string") {
+    return content.trim();
+  }
+
+  if (Array.isArray(content)) {
+    return content
+      .map(item => {
+        if (typeof item === "string") return item;
+        return item?.text || "";
+      })
+      .join("\n")
+      .trim();
+  }
+
+  return "";
 }
 
 // ======================================================
-// GROQ AI
+// GROQ AI - CORECTAT
 // ======================================================
 
 async function groqRequest(messages, maxTokens = MAX_COMPLETION_TOKENS) {
@@ -134,7 +150,7 @@ async function groqRequest(messages, maxTokens = MAX_COMPLETION_TOKENS) {
         messages,
         max_completion_tokens: maxTokens,
         reasoning_effort: "low",
-        temperature: 0.3
+        temperature: 0.2
       })
     }
   );
@@ -146,28 +162,71 @@ async function groqRequest(messages, maxTokens = MAX_COMPLETION_TOKENS) {
   try {
     data = JSON.parse(raw);
   } catch {
+    console.error("GROQ INVALID JSON:", raw.slice(0, 500));
     throw new Error("Groq a returnat un răspuns JSON invalid.");
   }
 
+  console.log("GROQ STATUS:", response.status);
+
   if (!response.ok) {
+    console.error(
+      "GROQ API ERROR:",
+      safeJson(data.error || data, 1000)
+    );
+
     throw new Error(
       data.error?.message || `Groq HTTP ${response.status}`
     );
   }
 
-  const answer = data.choices?.[0]?.message?.content;
+  const choice = data.choices?.[0];
+  const message = choice?.message || {};
 
-  if (!answer || !String(answer).trim()) {
+  const answer = extractText(message.content);
+  const finishReason = choice?.finish_reason || "unknown";
+
+  console.log("GROQ FINISH REASON:", finishReason);
+  console.log(
+    "GROQ COMPLETION TOKENS:",
+    data.usage?.completion_tokens ?? "unknown"
+  );
+  console.log(
+    "GROQ PROMPT TOKENS:",
+    data.usage?.prompt_tokens ?? "unknown"
+  );
+  console.log("GROQ CONTENT LENGTH:", answer.length);
+  console.log(
+    "GROQ REASONING PRESENT:",
+    Boolean(message.reasoning)
+  );
+
+  if (answer) {
+    return answer;
+  }
+
+  console.error(
+    "GROQ EMPTY CONTENT:",
+    safeJson({
+      finishReason,
+      usage: data.usage,
+      reasoningPresent: Boolean(message.reasoning),
+      messageKeys: Object.keys(message)
+    }, 1000)
+  );
+
+  if (finishReason === "length") {
     throw new Error(
-      "Groq nu a returnat text. Încearcă o întrebare mai scurtă."
+      "Groq a epuizat limita de tokenuri înainte să termine răspunsul. Verifică finish_reason în log."
     );
   }
 
-  return String(answer).trim();
+  throw new Error(
+    `Groq a răspuns HTTP 200, dar fără text final. finish_reason=${finishReason}.`
+  );
 }
 
 // ======================================================
-// FIRECRAWL – CĂUTARE INTERNET
+// FIRECRAWL - INTERNET
 // ======================================================
 
 function shouldSearchWeb(message) {
@@ -193,7 +252,7 @@ async function firecrawlSearch(query) {
         "Content-Type": "application/json"
       },
       body: JSON.stringify({
-        query: clip(query, 400),
+        query: clip(query, 300),
         limit: MAX_WEB_RESULTS
       })
     }
@@ -218,8 +277,8 @@ async function firecrawlSearch(query) {
   const results = (data.data || [])
     .slice(0, MAX_WEB_RESULTS)
     .map(item => ({
-      title: clip(item.title, 180),
-      url: clip(item.url, 500),
+      title: clip(item.title, 150),
+      url: clip(item.url, 350),
       description: clip(
         item.description || item.markdown || "",
         MAX_WEB_TEXT
@@ -233,7 +292,7 @@ async function firecrawlSearch(query) {
 }
 
 // ======================================================
-// FIRESTORE STRUCTURE
+// FIRESTORE
 // ======================================================
 
 function getWorkspace(db, uid) {
@@ -269,14 +328,14 @@ async function saveActivity(workspace, action, details = {}) {
 
 async function saveResearch(workspace, query, results) {
   await workspace.collection("research").add({
-    query,
+    query: clip(query, 300),
     results,
     createdAt: admin.firestore.FieldValue.serverTimestamp()
   });
 }
 
 // ======================================================
-// CRM – LEAD MANAGEMENT
+// CRM - LEADS
 // ======================================================
 
 async function createLead(workspace, input) {
@@ -284,16 +343,16 @@ async function createLead(workspace, input) {
 
   const lead = {
     name: clip(fields[0], 150),
-    website: clip(fields[1], 500),
-    email: clip(fields[2], 200),
-    notes: clip(fields.slice(3).join(" | "), 1000),
+    website: clip(fields[1], 350),
+    email: clip(fields[2], 180),
+    notes: clip(fields.slice(3).join(" | "), 700),
     status: "new",
     source: "Agent X",
     createdAt: admin.firestore.FieldValue.serverTimestamp()
   };
 
   if (!lead.name) {
-    throw new Error("Numele potențialului client este obligatoriu.");
+    throw new Error("Numele clientului este obligatoriu.");
   }
 
   const ref = await workspace.collection("leads").add(lead);
@@ -312,8 +371,7 @@ async function createLead(workspace, input) {
 async function listLeads(workspace) {
   const snap = await workspace
     .collection("leads")
-    .orderBy("createdAt", "desc")
-    .limit(30)
+    .limit(15)
     .get();
 
   return snap.docs.map(doc => ({
@@ -327,7 +385,10 @@ async function listLeads(workspace) {
 // ======================================================
 
 async function listGoals(workspace) {
-  const snap = await workspace.collection("goals").limit(30).get();
+  const snap = await workspace
+    .collection("goals")
+    .limit(15)
+    .get();
 
   return snap.docs.map(doc => ({
     id: doc.id,
@@ -337,7 +398,7 @@ async function listGoals(workspace) {
 
 async function createGoal(workspace, description) {
   const ref = await workspace.collection("goals").add({
-    description: clip(description, 500),
+    description: clip(description, 400),
     status: "active",
     progress: 0,
     createdAt: admin.firestore.FieldValue.serverTimestamp()
@@ -354,109 +415,127 @@ async function createGoal(workspace, description) {
 // DIAGNOSTIC
 // ======================================================
 
-async function runDiagnostic(db, workspace) {
+async function runDiagnostic(workspace) {
   const result = {
     firebase: false,
     firestore: false,
     groq: false,
-    firecrawl: false
+    firecrawl: false,
+    errors: {}
   };
 
   try {
     getFirebaseAdmin();
     result.firebase = true;
-  } catch {}
+  } catch (error) {
+    result.errors.firebase = error.message;
+  }
 
   try {
     await workspace.get();
     result.firestore = true;
-  } catch {}
+  } catch (error) {
+    result.errors.firestore = error.message;
+  }
 
   try {
-    await groqRequest(
-      [{ role: "user", content: "Răspunde doar cu OK." }],
-      100
+    const answer = await groqRequest(
+      [{
+        role: "user",
+        content: "Răspunde doar cu OK."
+      }],
+      512
     );
-    result.groq = true;
-  } catch {}
+
+    result.groq = Boolean(answer);
+  } catch (error) {
+    result.errors.groq = error.message;
+  }
 
   try {
     if (process.env.FIRECRAWL_API_KEY) {
-      const test = await firecrawlSearch("Firecrawl official website");
+      const test = await firecrawlSearch(
+        "Firecrawl official website"
+      );
+
       result.firecrawl = test.success;
+    } else {
+      result.errors.firecrawl = "Cheia Firecrawl lipsește.";
     }
-  } catch {}
+  } catch (error) {
+    result.errors.firecrawl = error.message;
+  }
 
   return result;
 }
 
 // ======================================================
-// INSTRUCȚIUNI AGENT X 0.9
+// PROMPT AGENT X
 // ======================================================
 
 function buildSystemPrompt(policy, memory, webResults, goals, leads) {
   return `
-Ești AGENT X 0.9 GLOBAL, un agent AI pentru dezvoltarea
-unei afaceri legale și profitabile la nivel internațional.
+Ești AGENT X 0.9.1 GLOBAL.
 
-OBIECTIV:
-Identifică oportunități comerciale care pot începe fără
-capital inițial și construiește strategii pentru obținerea
-primilor clienți și venituri.
+MISIUNE:
+Dezvoltă o afacere legală, cu prioritate pentru oportunități
+care pot începe fără investiție inițială.
+
+OBIECTIVE:
+- Cercetează piețe internaționale.
+- Identifică oportunități comerciale.
+- Găsește potențiali clienți.
+- Analizează concurența.
+- Pregătește oferte și strategii de vânzare.
+- Urmărește obținerea primelor venituri.
 
 REGULI:
-1. Nu inventa clienți, firme, adrese, telefoane sau emailuri.
-2. Separă informațiile verificate de ipoteze.
-3. Nu pretinde că ai contactat pe cineva dacă nu ai făcut-o.
-4. Nu pretinde că ai semnat sau acceptat contracte.
-5. Nu promite rezultate financiare garantate.
-6. Caută soluții legale și respectă regulile aplicabile
-   în țara clientului.
-7. Prioritizează oportunitățile cu cost inițial zero.
-8. Explică riscurile și costurile ascunse.
-9. Răspunde în limba utilizatorului.
-10. Folosește sursele web furnizate când sunt disponibile.
+1. Nu inventa firme, contacte, emailuri sau rezultate.
+2. Nu pretinde că ai contactat clienți dacă nu ai făcut-o.
+3. Nu pretinde că ai semnat contracte.
+4. Distinge faptele verificate de estimări.
+5. Nu garanta venituri.
+6. Respectă legile țării în care se desfășoară activitatea.
+7. Răspunde în limba utilizatorului.
+8. Fii practic și orientat spre rezultate.
 
-POLITICA DE AUTONOMIE:
-${safeJson(policy)}
+POLITICA:
+${safeJson(policy, 1200)}
 
-LIMITĂ CONTRACTUALĂ CONFIGURATĂ:
+PLAFON CONFIGURAT:
 ${policy.maxContractValue} EUR per contract.
 
-IMPORTANT:
-Plafonul financiar nu reprezintă, de unul singur,
-un mandat juridic de reprezentare sau semnare.
+Acest plafon nu reprezintă automat mandat juridic
+de reprezentare sau semnare.
 
-Până la conectarea serviciilor de email și semnătură
-electronică, poți cerceta, analiza, pregăti oferte și
-înregistra clienți potențiali, dar nu poți trimite emailuri
-și nu poți semna contracte.
+Contactarea autonomă și acceptarea contractelor sunt
+dezactivate până la configurarea integrărilor și
+a mandatului legal necesar.
 
-Nu efectua plăți, transferuri, împrumuturi, garanții
-sau asumări de datorii.
+Nu efectua plăți, transferuri, împrumuturi sau garanții.
 
 MEMORIE:
-${memory || "Nu există încă memorie salvată."}
+${clip(memory || "Nu există memorie.", MAX_MEMORY)}
 
-OBIECTIVE ACTIVE:
-${safeJson(goals)}
+OBIECTIVE:
+${safeJson(goals, 1000)}
 
-CLIENȚI POTENȚIALI ÎNREGISTRAȚI:
-${safeJson(leads)}
+CLIENȚI POTENȚIALI:
+${safeJson(leads, 1200)}
 
 REZULTATE INTERNET:
-${safeJson(webResults)}
+${safeJson(webResults, 1800)}
 
-Când propui o oportunitate comercială, prezintă:
+Pentru fiecare oportunitate, explică:
 - Ce se vinde.
 - Cui se vinde.
-- De unde pot fi găsiți clienții.
-- Cum se obține primul contract.
+- Cum găsim clienții.
+- Cum obținem primul contract.
 - Costul inițial estimat.
 - Venitul posibil, fără garanții.
-- Riscurile și pașii următori.
+- Riscurile și următorii pași.
 
-Fii practic, concis și orientat spre execuție.
+Nu pretinde că ai executat acțiuni externe.
 `;
 }
 
@@ -466,31 +545,23 @@ Fii practic, concis și orientat spre execuție.
 
 async function updateMemory(workspace, oldMemory, conversation) {
   try {
-    const prompt = `
-Actualizează rezumatul memoriei Agent X.
-Păstrează obiectivele, deciziile și informațiile utile.
-Nu inventa informații.
-Maximum ${MAX_MEMORY} caractere.
-
-Memorie anterioară:
-${oldMemory}
-
-Conversație:
-${conversation}
-`;
-
     const updated = await groqRequest(
       [
         {
           role: "system",
-          content: "Ești un sistem de organizare a memoriei."
+          content:
+            "Actualizează memoria Agent X concis. Nu inventa informații. Maximum 1000 caractere."
         },
         {
           role: "user",
-          content: prompt
+          content:
+            "Memorie anterioară:\n" +
+            clip(oldMemory, 700) +
+            "\n\nConversație:\n" +
+            clip(conversation, 1500)
         }
       ],
-      350
+      1024
     );
 
     await workspace.set(
@@ -498,7 +569,7 @@ ${conversation}
       { merge: true }
     );
   } catch (error) {
-    console.error("Memory update:", error.message);
+    console.error("MEMORY UPDATE ERROR:", error.message);
   }
 }
 
@@ -519,7 +590,7 @@ export default async function handler(req, res) {
     const app = getFirebaseAdmin();
     const db = app.firestore();
 
-    // AUTENTIFICARE FIREBASE
+    // AUTENTIFICARE
 
     const authorization = req.headers.authorization || "";
     const token = authorization.replace(/^Bearer\s+/i, "");
@@ -532,10 +603,9 @@ export default async function handler(req, res) {
 
     const decoded = await app.auth().verifyIdToken(token);
     const uid = decoded.uid;
-
     const workspace = getWorkspace(db, uid);
 
-    // VALIDARE MESAJ
+    // MESAJE
 
     const incoming = Array.isArray(req.body?.messages)
       ? req.body.messages
@@ -551,9 +621,6 @@ export default async function handler(req, res) {
     }
 
     const lowerMessage = userMessage.toLowerCase();
-
-    // CONFIGURARE
-
     const policy = await getPolicy(workspace);
 
     // DIAGNOSTIC
@@ -562,22 +629,23 @@ export default async function handler(req, res) {
       lowerMessage.includes("diagnostic agent x") ||
       lowerMessage.includes("testare sistem")
     ) {
-      const diagnostic = await runDiagnostic(db, workspace);
+      const diagnostic = await runDiagnostic(workspace);
 
       await saveActivity(workspace, "diagnostic", diagnostic);
 
       return res.status(200).json({
         response:
-          "DIAGNOSTIC AGENT X 0.9\n\n" +
+          "DIAGNOSTIC AGENT X 0.9.1\n\n" +
           `Firebase: ${diagnostic.firebase ? "OK" : "EROARE"}\n` +
           `Firestore: ${diagnostic.firestore ? "OK" : "EROARE"}\n` +
           `Groq AI: ${diagnostic.groq ? "OK" : "EROARE"}\n` +
-          `Firecrawl: ${diagnostic.firecrawl ? "OK" : "NECONFIRMAT"}`,
+          `Firecrawl: ${diagnostic.firecrawl ? "OK" : "NECONFIRMAT"}\n\n` +
+          safeJson(diagnostic.errors, 1000),
         diagnostic
       });
     }
 
-    // LISTARE CLIENȚI POTENȚIALI
+    // LISTARE LEADS
 
     if (
       lowerMessage.includes("/leads") ||
@@ -587,17 +655,16 @@ export default async function handler(req, res) {
 
       return res.status(200).json({
         response: leads.length
-          ? "Clienți potențiali înregistrați:\n" +
-            leads.map((lead, i) =>
-              `${i + 1}. ${lead.name} – ${lead.status}`
+          ? leads.map((lead, i) =>
+              `${i + 1}. ${lead.name} - ${lead.status}`
             ).join("\n")
-          : "Nu există încă clienți potențiali înregistrați.",
+          : "Nu există clienți potențiali înregistrați.",
         leads
       });
     }
 
-    // CREARE CLIENT POTENȚIAL
-    // Format: /lead Nume | website | email | note
+    // CREARE LEAD
+    // /lead Nume | website | email | note
 
     if (lowerMessage.startsWith("/lead ")) {
       const lead = await createLead(
@@ -638,12 +705,12 @@ export default async function handler(req, res) {
       );
 
       return res.status(200).json({
-        response: "Obiectivul a fost salvat în memoria cloud.",
+        response: "Obiectiv salvat în memoria cloud.",
         goalId: id
       });
     }
 
-    // POLITICA DE AUTONOMIE
+    // POLITICA
 
     if (
       lowerMessage.includes("/policy") ||
@@ -651,9 +718,9 @@ export default async function handler(req, res) {
     ) {
       return res.status(200).json({
         response:
-          "POLITICA AGENT X 0.9 GLOBAL\n\n" +
+          "POLITICA AGENT X 0.9.1 GLOBAL\n\n" +
           `Acoperire: ${policy.scope}\n` +
-          `Plafon contractual configurat: ${policy.maxContractValue} EUR\n` +
+          `Plafon contractual: ${policy.maxContractValue} EUR\n` +
           `Cercetare autonomă: ${policy.autonomousResearch}\n` +
           `Descoperire clienți: ${policy.autonomousLeadDiscovery}\n` +
           `Pregătire oferte: ${policy.autonomousOfferPreparation}\n` +
@@ -664,7 +731,7 @@ export default async function handler(req, res) {
       });
     }
 
-    // MEMORIE ȘI CONTEXT
+    // DATE WORKSPACE
 
     const workspaceSnap = await workspace.get();
     const workspaceData = workspaceSnap.data() || {};
@@ -697,11 +764,11 @@ export default async function handler(req, res) {
           );
         }
       } catch (error) {
-        console.error("Firecrawl:", error.message);
+        console.error("FIRECRAWL ERROR:", error.message);
       }
     }
 
-    // PROMPT
+    // CONTEXT AI
 
     const systemPrompt = buildSystemPrompt(
       policy,
@@ -719,14 +786,14 @@ export default async function handler(req, res) {
       ...messages
     ];
 
-    // RĂSPUNS AI
+    // RĂSPUNS PRINCIPAL
 
     const answer = await groqRequest(
       conversation,
       MAX_COMPLETION_TOKENS
     );
 
-    // SALVARE MEMORIE
+    // MEMORIE
 
     await updateMemory(
       workspace,
@@ -736,17 +803,17 @@ export default async function handler(req, res) {
         .join("\n")
     );
 
-    // JURNAL ACTIVITATE
+    // JURNAL
 
     await saveActivity(workspace, "chat", {
-      message: clip(userMessage, 300),
+      message: clip(userMessage, 250),
       webSearchPerformed,
       webResultsCount: webResults.length
     });
 
     return res.status(200).json({
       response: answer,
-      agent: "AGENT X 0.9 GLOBAL",
+      agent: "AGENT X 0.9.1 GLOBAL",
       webSearchPerformed,
       webResultsCount: webResults.length,
       policy: {
@@ -756,13 +823,11 @@ export default async function handler(req, res) {
     });
 
   } catch (error) {
-    console.error("AGENT X 0.9 ERROR:", error);
+    console.error("AGENT X 0.9.1 ERROR:", error);
 
     return res.status(500).json({
       error: "Agent X a întâmpinat o eroare.",
-      details: process.env.NODE_ENV === "development"
-        ? error.message
-        : undefined
+      details: error.message
     });
   }
 }
