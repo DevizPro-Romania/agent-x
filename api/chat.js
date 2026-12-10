@@ -1,11 +1,13 @@
+
 import admin from "firebase-admin";
 
 // ======================================================
-// AGENT X 0.9.6 GLOBAL
+// AGENT X 0.9.7 GLOBAL
+// REAL CUSTOMER ENGINE
 // Firebase + Groq + Firecrawl + CRM + Cloud Memory
 // ======================================================
 
-const VERSION = "0.9.6";
+const VERSION = "0.9.7";
 const MODEL = "openai/gpt-oss-120b";
 
 const MAX_MESSAGES = 8;
@@ -15,6 +17,32 @@ const MAX_WEB_TEXT = 650;
 const MAX_MEMORY = 1200;
 const MAX_COMPLETION_TOKENS = 1800;
 const MAX_CRM_SCAN = 100;
+const MAX_PROSPECT_CANDIDATES = 5;
+
+// Site-uri de directoare și platforme de listare.
+// Pot fi folosite pentru descoperire, dar nu drept site oficial.
+const DIRECTORY_HOSTS = [
+  "clutch.co",
+  "themanifest.com",
+  "semrush.com",
+  "seranking.com",
+  "revenuebase.ai",
+  "gelbeseiten.de",
+  "kompass.com",
+  "yelp.com",
+  "yellowpages.com",
+  "google.com",
+  "facebook.com",
+  "instagram.com",
+  "linkedin.com",
+  "wikipedia.org",
+  "crunchbase.com",
+  "trustpilot.com",
+  "yell.com",
+  "hotfrog.com",
+  "europages.com",
+  "companyhouse.de"
+];
 
 const DEFAULT_POLICY = {
   scope: "GLOBAL",
@@ -89,8 +117,7 @@ async function verifyUser(req) {
     throw new Error("Lipsește tokenul Firebase.");
   }
 
-  const decoded = await admin.auth().verifyIdToken(token);
-  return decoded;
+  return admin.auth().verifyIdToken(token);
 }
 
 function getWorkspace(uid) {
@@ -122,7 +149,7 @@ async function ensureWorkspace(uid) {
 }
 
 // ======================================================
-// 2. UTILS
+// 2. UTILITARE
 // ======================================================
 
 function clip(value, max = 1000) {
@@ -139,9 +166,14 @@ function cleanText(value, max = 1000) {
 function normalizeUrl(value) {
   try {
     const url = new URL(String(value || "").trim());
-    if (!["http:", "https:"].includes(url.protocol)) return "";
+
+    if (!["http:", "https:"].includes(url.protocol)) {
+      return "";
+    }
+
     url.hash = "";
     url.search = "";
+
     return url.toString().replace(/\/$/, "").toLowerCase();
   } catch {
     return "";
@@ -150,10 +182,23 @@ function normalizeUrl(value) {
 
 function getHost(value) {
   try {
-    return new URL(value).hostname.replace(/^www\./, "").toLowerCase();
+    return new URL(value)
+      .hostname
+      .replace(/^www\./, "")
+      .toLowerCase();
   } catch {
     return "";
   }
+}
+
+function isDirectoryHost(host) {
+  const normalized = String(host || "")
+    .replace(/^www\./, "")
+    .toLowerCase();
+
+  return DIRECTORY_HOSTS.some(domain =>
+    normalized === domain || normalized.endsWith("." + domain)
+  );
 }
 
 function normalizeName(value) {
@@ -168,25 +213,36 @@ function normalizeName(value) {
 
 function meaningfulTokens(value) {
   const ignored = new Set([
-    "the", "and", "for", "with", "from", "company",
-    "companies", "group", "services", "solutions",
-    "gmbh", "ltd", "limited", "inc", "llc", "srl",
-    "sa", "ag", "bv", "oy", "ab", "firma"
+    "the", "and", "for", "with", "from",
+    "company", "companies", "group",
+    "services", "solutions", "agency",
+    "gmbh", "ltd", "limited", "inc",
+    "llc", "srl", "sa", "ag", "bv",
+    "oy", "ab", "firma", "official",
+    "website", "homepage"
   ]);
 
   return normalizeName(value)
     .split(" ")
-    .filter(token => token.length > 2 && !ignored.has(token));
+    .filter(token =>
+      token.length > 2 && !ignored.has(token)
+    );
 }
 
 function nameMatchesSource(name, sourceText) {
-  const nameTokens = meaningfulTokens(name);
+  const tokens = meaningfulTokens(name);
   const sourceTokens = new Set(meaningfulTokens(sourceText));
 
-  if (!nameTokens.length) return false;
+  if (!tokens.length) return false;
 
-  const matches = nameTokens.filter(token => sourceTokens.has(token));
-  return matches.length >= Math.max(1, Math.ceil(nameTokens.length * 0.6));
+  const matches = tokens.filter(token =>
+    sourceTokens.has(token)
+  );
+
+  return matches.length >= Math.max(
+    1,
+    Math.ceil(tokens.length * 0.6)
+  );
 }
 
 function safeJsonParse(text) {
@@ -246,7 +302,10 @@ function extractGroqText(message) {
 // 3. GROQ
 // ======================================================
 
-async function groqRequest(messages, maxTokens = MAX_COMPLETION_TOKENS) {
+async function groqRequest(
+  messages,
+  maxTokens = MAX_COMPLETION_TOKENS
+) {
   if (!process.env.GROQ_API_KEY) {
     throw new Error("Lipsește GROQ_API_KEY.");
   }
@@ -271,6 +330,7 @@ async function groqRequest(messages, maxTokens = MAX_COMPLETION_TOKENS) {
   const raw = await response.text();
 
   let data;
+
   try {
     data = JSON.parse(raw);
   } catch {
@@ -280,12 +340,11 @@ async function groqRequest(messages, maxTokens = MAX_COMPLETION_TOKENS) {
   }
 
   if (!response.ok) {
-    const detail =
+    throw new Error(
       data?.error?.message ||
       data?.message ||
-      `HTTP ${response.status}`;
-
-    throw new Error(`Groq: ${detail}`);
+      `Groq HTTP ${response.status}`
+    );
   }
 
   const choice = data?.choices?.[0];
@@ -297,9 +356,8 @@ async function groqRequest(messages, maxTokens = MAX_COMPLETION_TOKENS) {
   console.log("GROQ USAGE:", JSON.stringify(data?.usage || {}));
 
   if (!content) {
-    const finish = choice?.finish_reason || "necunoscut";
     throw new Error(
-      `Groq nu a returnat text. finish_reason=${finish}.`
+      `Groq nu a returnat text. finish_reason=${choice?.finish_reason || "necunoscut"}.`
     );
   }
 
@@ -307,7 +365,7 @@ async function groqRequest(messages, maxTokens = MAX_COMPLETION_TOKENS) {
 }
 
 // ======================================================
-// 4. FIRECRAWL – NORMALIZARE REZULTATE
+// 4. FIRECRAWL
 // ======================================================
 
 function normalizeFirecrawlResults(payload) {
@@ -339,10 +397,7 @@ function normalizeFirecrawlResults(payload) {
     }
   }
 
-  if (
-    !list &&
-    (payload.url || payload.link || payload.title)
-  ) {
+  if (!list && (payload.url || payload.link || payload.title)) {
     list = [payload];
   }
 
@@ -350,35 +405,31 @@ function normalizeFirecrawlResults(payload) {
 
   return list
     .slice(0, MAX_WEB_RESULTS * 3)
-    .map(item => {
-      const url = normalizeUrl(
+    .map(item => ({
+      title: cleanText(
+        item?.title ||
+        item?.metadata?.title ||
+        item?.name ||
+        "",
+        250
+      ),
+      url: normalizeUrl(
         item?.url ||
         item?.link ||
         item?.sourceURL ||
         item?.sourceUrl ||
         ""
-      );
-
-      return {
-        title: cleanText(
-          item?.title ||
-          item?.metadata?.title ||
-          item?.name ||
-          "",
-          250
-        ),
-        url,
-        description: cleanText(
-          item?.description ||
-          item?.snippet ||
-          item?.markdown ||
-          item?.content ||
-          item?.metadata?.description ||
-          "",
-          MAX_WEB_TEXT
-        )
-      };
-    })
+      ),
+      description: cleanText(
+        item?.description ||
+        item?.snippet ||
+        item?.markdown ||
+        item?.content ||
+        item?.metadata?.description ||
+        "",
+        MAX_WEB_TEXT
+      )
+    }))
     .filter(item => item.url)
     .filter((item, index, array) =>
       array.findIndex(other => other.url === item.url) === index
@@ -409,6 +460,7 @@ async function firecrawlSearch(query) {
   const raw = await response.text();
 
   let data;
+
   try {
     data = JSON.parse(raw);
   } catch {
@@ -429,16 +481,12 @@ async function firecrawlSearch(query) {
 
   console.log("FIRECRAWL STATUS:", response.status);
   console.log("FIRECRAWL RESULT COUNT:", results.length);
-  console.log(
-    "FIRECRAWL RESPONSE KEYS:",
-    Object.keys(data || {}).join(",")
-  );
 
   return results;
 }
 
 // ======================================================
-// 5. FIRESTORE – ACTIVITY, MEMORY, RESEARCH
+// 5. MEMORIE, ACTIVITY, RESEARCH
 // ======================================================
 
 async function saveActivity(workspace, action, details = {}) {
@@ -467,7 +515,12 @@ async function getMemorySummary(workspace) {
   return clip(snap.data()?.memorySummary || "", MAX_MEMORY);
 }
 
-async function updateMemorySummary(workspace, oldMemory, userText, answer) {
+async function updateMemorySummary(
+  workspace,
+  oldMemory,
+  userText,
+  answer
+) {
   try {
     const summary = await groqRequest([
       {
@@ -497,38 +550,57 @@ async function updateMemorySummary(workspace, oldMemory, userText, answer) {
 }
 
 // ======================================================
-// 6. CRM – CREARE, DEDUPLICARE, MIGRARE
+// 6. CRM
 // ======================================================
 
 function prepareLead(input, origin = "manual") {
-  const companyName = cleanText(
-    input.companyName || input.name || "",
-    180
-  );
-
-  const website = normalizeUrl(input.website || "");
-  const sourceUrl = normalizeUrl(input.sourceUrl || "");
-
   return {
-    companyName,
+    companyName: cleanText(
+      input.companyName || input.name || "",
+      180
+    ),
     country: cleanText(input.country || "", 100),
-    registrationNumber: cleanText(input.registrationNumber || "", 100),
-    registrationCountry: cleanText(input.registrationCountry || "", 100),
-    website,
+    registrationNumber: cleanText(
+      input.registrationNumber || "",
+      100
+    ),
+    registrationCountry: cleanText(
+      input.registrationCountry || "",
+      100
+    ),
+    website: normalizeUrl(input.website || ""),
     email: cleanText(input.email || "", 180),
     phone: cleanText(input.phone || "", 80),
     contactPage: normalizeUrl(input.contactPage || ""),
+
     needDescription: cleanText(
       input.needDescription || input.notes || "",
       1200
     ),
-    serviceProposal: cleanText(input.serviceProposal || "", 800),
+    serviceProposal: cleanText(
+      input.serviceProposal || "",
+      800
+    ),
+
     estimatedContractValueEur:
       Number(input.estimatedContractValueEur) || null,
 
-    sourceUrl,
+    sourceUrl: normalizeUrl(input.sourceUrl || ""),
     sourceTitle: cleanText(input.sourceTitle || "", 250),
     sourceEvidence: cleanText(input.sourceEvidence || "", 900),
+
+    discoverySourceUrl: normalizeUrl(
+      input.discoverySourceUrl || ""
+    ),
+    discoverySourceTitle: cleanText(
+      input.discoverySourceTitle || "",
+      250
+    ),
+
+    verificationStatus: cleanText(
+      input.verificationStatus || "NOT_VERIFIED",
+      60
+    ),
 
     identityVerified: input.identityVerified === true,
     contactVerified: input.contactVerified === true,
@@ -566,13 +638,14 @@ async function findDuplicateLead(workspace, lead) {
 
     const oldWebsite = normalizeUrl(old.website);
     const oldSource = normalizeUrl(old.sourceUrl);
-    const oldRegistration = normalizeName(old.registrationNumber);
+    const oldRegistration = normalizeName(
+      old.registrationNumber
+    );
     const oldCompany = normalizeName(
       old.companyName || old.name || ""
     );
 
     if (website && oldWebsite === website) return doc.id;
-
     if (sourceUrl && oldSource === sourceUrl) return doc.id;
 
     if (
@@ -617,12 +690,12 @@ async function createLead(workspace, input, origin = "manual") {
   }
 
   const ref = await workspace.collection("leads").add(lead);
-
-  // Confirmare prin citire după scriere.
   const firstRead = await ref.get();
 
   if (!firstRead.exists) {
-    throw new Error("Lead-ul nu a putut fi confirmat în Firestore.");
+    throw new Error(
+      "Lead-ul nu a putut fi confirmat în Firestore."
+    );
   }
 
   await ref.update({
@@ -630,7 +703,6 @@ async function createLead(workspace, input, origin = "manual") {
     savedAt: admin.firestore.FieldValue.serverTimestamp()
   });
 
-  // Confirmare finală a statutului.
   const finalRead = await ref.get();
   const finalData = finalRead.data();
 
@@ -666,7 +738,6 @@ async function migrateLegacyLeads(workspace) {
 
     if (status === "SAVED") continue;
 
-    // Migrare numai pentru documente existente, citibile și cu nume.
     const companyName = cleanText(
       data.companyName || data.name || "",
       180
@@ -767,10 +838,21 @@ async function getCrmReport(workspace) {
 }
 
 // ======================================================
-// 7. PROSPECT ENGINE – EXTRAGERE ȘI VALIDARE
+// 7. REAL CUSTOMER ENGINE – ETAPA 1
+// DESCOPERIREA FIRMELOR CARE POT FI CLIENȚI
 // ======================================================
 
-function buildProspectPrompt(query, results) {
+function buildDiscoveryQueries(query) {
+  const base = cleanText(query, 350);
+
+  return [
+    `${base} small local businesses companies official websites`,
+    `${base} small business website local company`,
+    `${base} businesses with websites local services`
+  ];
+}
+
+function buildDiscoveryPrompt(query, results) {
   const sources = results.map((item, index) => ({
     sourceIndex: index,
     title: item.title,
@@ -782,35 +864,39 @@ function buildProspectPrompt(query, results) {
     {
       role: "system",
       content:
-        "Ești un analist de prospectare B2B. Extrage companii reale " +
-        "numai din sursele furnizate. Nu inventa nume, domenii, " +
-        "persoane, emailuri, telefoane, nevoi sau numere de înregistrare. " +
-        "Dacă sursa nu dovedește o nevoie, formulează o ipoteză și " +
-        "marcheaz-o clar ca neconfirmată. Nu pretinde că ai contactat " +
-        "firma. Răspunde exclusiv cu JSON valid în forma: " +
+        "Ești un analist B2B care identifică POSIBILI CLIENȚI " +
+        "pentru servicii SEO și marketing digital. " +
+        "Căutăm firme care ar putea CUMPĂRA aceste servicii, " +
+        "nu agenții SEO care le vând. " +
+        "Extrage numai nume de firme care apar explicit în surse. " +
+        "Directoarele și clasamentele pot fi folosite pentru descoperire, " +
+        "dar nu sunt firme și nu trebuie extrase ca firme. " +
+        "Preferă afaceri mici și locale: construcții, restaurante, " +
+        "hoteluri, service auto, magazine, servicii profesionale " +
+        "și alte firme care pot beneficia de vizibilitate online. " +
+        "Nu presupune că o firmă are nevoie de SEO doar pentru că " +
+        "este mică. Formulează doar o ipoteză comercială, nu un fapt. " +
+        "Nu inventa site-uri, emailuri, telefoane sau nevoi. " +
+        "Răspunde exclusiv cu JSON valid: " +
         '{"candidates":[{"companyName":"...","country":"...",' +
-        '"sourceIndex":0,"website":"https://...","needHypothesis":"...",' +
-        '"evidence":"fragment susținut de sursă","serviceProposal":"..."}]}. ' +
-        "Folosește sourceIndex exact din lista primită. Maximum 5 candidați. " +
-        "Dacă nu există companii identificabile, returnează candidates: []."
+        '"sourceIndex":0,"businessType":"...","needHypothesis":"...",' +
+        '"evidence":"fragment susținut de sursă"}]}. ' +
+        "Maximum 5 candidați. Dacă nu există nume clare, returnează []."
     },
     {
       role: "user",
       content:
-        `Criteriu de prospectare: ${clip(query, 500)}\n\n` +
-        `Surse:\n${JSON.stringify(sources)}`
+        `Criteriu: ${base}\n\nSurse:\n${JSON.stringify(sources)}`
     }
   ];
 }
 
-function validateProspect(candidate, results, query) {
-  const reasons = [];
-
+function validateDiscoveryCandidate(candidate, results) {
   const companyName = cleanText(candidate.companyName, 180);
   const sourceIndex = Number(candidate.sourceIndex);
 
   if (!companyName) {
-    reasons.push("nume firmă lipsă");
+    return { valid: false, reason: "nume de firmă lipsă" };
   }
 
   if (
@@ -818,147 +904,210 @@ function validateProspect(candidate, results, query) {
     sourceIndex < 0 ||
     sourceIndex >= results.length
   ) {
-    reasons.push("sourceIndex invalid");
-  }
-
-  if (reasons.length) {
-    return { valid: false, reasons };
+    return { valid: false, reason: "sourceIndex invalid" };
   }
 
   const source = results[sourceIndex];
   const sourceText = `${source.title} ${source.description}`;
 
   if (!nameMatchesSource(companyName, sourceText)) {
-    reasons.push("numele firmei nu este susținut suficient de sursă");
+    return {
+      valid: false,
+      reason: "numele firmei nu este susținut de sursa de descoperire"
+    };
   }
 
-  const evidence = cleanText(candidate.evidence, 900);
-
-  if (
-    evidence &&
-    !nameMatchesSource(companyName, `${evidence} ${sourceText}`)
-  ) {
-    reasons.push("fragmentul de dovadă nu corespunde sursei");
-  }
-
-  if (!source.url) {
-    reasons.push("sursă fără URL");
-  }
-
-  if (reasons.length) {
-    return { valid: false, reasons };
-  }
-
-  const proposedWebsite = normalizeUrl(candidate.website || "");
-  const proposedHost = getHost(proposedWebsite);
-  const sourceHost = getHost(source.url);
-  const combinedSourceText = sourceText.toLowerCase();
-
-  // Website-ul firmei este acceptat numai dacă domeniul este
-  // chiar domeniul sursei sau apare explicit în conținutul sursei.
-  let verifiedWebsiteReference = "";
-
-  if (
-    proposedWebsite &&
-    (
-      proposedHost === sourceHost ||
-      combinedSourceText.includes(proposedHost)
-    )
-  ) {
-    verifiedWebsiteReference = proposedWebsite;
+  if (isDirectoryHost(getHost(source.url))) {
+    // Directorul poate descoperi un nume, dar nu este dovada finală.
+    return {
+      valid: true,
+      companyName,
+      country: cleanText(candidate.country || "", 100),
+      businessType: cleanText(candidate.businessType || "", 150),
+      needHypothesis: cleanText(
+        candidate.needHypothesis || "",
+        700
+      ),
+      evidence: cleanText(
+        candidate.evidence || source.description,
+        700
+      ),
+      discoverySource: source
+    };
   }
 
   return {
     valid: true,
-    source,
-    lead: {
-      companyName,
-      country: cleanText(candidate.country || "", 100),
-      website: verifiedWebsiteReference,
-      sourceUrl: source.url,
-      sourceTitle: source.title,
-      sourceEvidence: evidence || source.description,
-      needDescription: cleanText(
-        candidate.needHypothesis ||
-        "Nevoia comercială nu este confirmată; necesită verificare.",
-        1200
-      ),
-      serviceProposal: cleanText(candidate.serviceProposal || "", 800),
-      identityVerified: false,
-      contactVerified: false,
-      needConfirmed: false
-    }
+    companyName,
+    country: cleanText(candidate.country || "", 100),
+    businessType: cleanText(candidate.businessType || "", 150),
+    needHypothesis: cleanText(
+      candidate.needHypothesis || "",
+      700
+    ),
+    evidence: cleanText(
+      candidate.evidence || source.description,
+      700
+    ),
+    discoverySource: source
   };
 }
 
-async function extractProspects(query, results) {
-  const parsedText = await groqRequest(
-    buildProspectPrompt(query, results),
+async function extractDiscoveryCandidates(query, results) {
+  const text = await groqRequest(
+    buildDiscoveryPrompt(query, results),
     1500
   );
 
-  const parsed = safeJsonParse(parsedText);
+  const parsed = safeJsonParse(text);
 
   if (!parsed) {
-    console.log("PROSPECT JSON PARSE FAILED:", clip(parsedText, 1000));
-
     return {
       candidates: [],
       rejected: [{ reason: "răspunsul AI nu a fost JSON valid" }]
     };
   }
 
-  const rawCandidates = Array.isArray(parsed)
-    ? parsed
-    : Array.isArray(parsed.candidates)
-      ? parsed.candidates
-      : [];
+  const raw = Array.isArray(parsed.candidates)
+    ? parsed.candidates
+    : [];
 
   const candidates = [];
   const rejected = [];
 
-  for (const candidate of rawCandidates.slice(0, 10)) {
-    const validation = validateProspect(candidate, results, query);
+  for (const candidate of raw.slice(0, MAX_PROSPECT_CANDIDATES)) {
+    const result = validateDiscoveryCandidate(candidate, results);
 
-    if (!validation.valid) {
+    if (!result.valid) {
       rejected.push({
         companyName: clip(candidate?.companyName || "", 120),
-        reason: validation.reasons.join("; ")
+        reason: result.reason
       });
-      continue;
+    } else {
+      candidates.push(result);
     }
-
-    candidates.push(validation.lead);
   }
-
-  console.log("PROSPECT AI CANDIDATES:", rawCandidates.length);
-  console.log("PROSPECT VALID CANDIDATES:", candidates.length);
-  console.log("PROSPECT REJECTED:", JSON.stringify(rejected));
 
   return { candidates, rejected };
 }
 
-async function runProspectEngine(workspace, query) {
-  const queries = [
-    `${query} companies businesses official website`,
-    `${query} companies business needs services`,
-    `${query} companies contact official website`
-  ];
+// ======================================================
+// 8. REAL CUSTOMER ENGINE – ETAPA 2
+// VERIFICAREA SITE-ULUI FIRMEI
+// ======================================================
 
-  const allResults = [];
+function verifyOfficialResult(candidate, results) {
+  const possible = [];
+
+  for (const result of results) {
+    const host = getHost(result.url);
+
+    if (!host || isDirectoryHost(host)) continue;
+
+    const sourceText =
+      `${result.title} ${result.description} ${host}`;
+
+    if (!nameMatchesSource(candidate.companyName, sourceText)) {
+      continue;
+    }
+
+    // Site-ul trebuie să fie distinct de sursa de descoperire.
+    const discoveryHost = getHost(
+      candidate.discoverySource?.url || ""
+    );
+
+    if (discoveryHost && host === discoveryHost) {
+      continue;
+    }
+
+    possible.push(result);
+  }
+
+  if (!possible.length) {
+    return {
+      verified: false,
+      reason:
+        "Nu a fost găsit un site propriu suficient de clar; candidatul nu a fost salvat."
+    };
+  }
+
+  // Preferă rezultatul cu cea mai bună potrivire de nume.
+  possible.sort((a, b) => {
+    const score = item => {
+      const text = `${item.title} ${item.description} ${getHost(item.url)}`;
+      const tokens = meaningfulTokens(candidate.companyName);
+
+      return tokens.filter(token =>
+        normalizeName(text).includes(token)
+      ).length;
+    };
+
+    return score(b) - score(a);
+  });
+
+  return {
+    verified: true,
+    result: possible[0]
+  };
+}
+
+async function verifyCandidateWebsite(candidate) {
+  const country = candidate.country || "";
+  const query =
+    `"${candidate.companyName}" official website ${country} company`;
+
+  const results = await firecrawlSearch(query);
+
+  const verification = verifyOfficialResult(candidate, results);
+
+  if (!verification.verified) {
+    return {
+      verified: false,
+      reason: verification.reason,
+      results
+    };
+  }
+
+  const official = verification.result;
+
+  return {
+    verified: true,
+    website: normalizeUrl(official.url),
+    sourceUrl: normalizeUrl(official.url),
+    sourceTitle: official.title,
+    sourceEvidence: cleanText(
+      `${official.title}. ${official.description}`,
+      900
+    ),
+    verificationStatus: "OFFICIAL_SITE_CANDIDATE",
+    identityVerified: false,
+    contactVerified: false,
+    needConfirmed: false,
+    results
+  };
+}
+
+// ======================================================
+// 9. EXECUȚIE REAL CUSTOMER ENGINE
+// ======================================================
+
+async function runProspectEngine(workspace, query) {
+  const discoveryQueries = buildDiscoveryQueries(query);
+
+  const discoveryResults = [];
   const searchErrors = [];
 
-  for (const searchQuery of queries) {
+  for (const searchQuery of discoveryQueries) {
     try {
       const results = await firecrawlSearch(searchQuery);
-      allResults.push(...results);
+      discoveryResults.push(...results);
     } catch (error) {
       searchErrors.push(error.message);
-      console.error("PROSPECT SEARCH ERROR:", error.message);
+      console.error("DISCOVERY SEARCH ERROR:", error.message);
     }
   }
 
-  const uniqueResults = allResults
+  const uniqueResults = discoveryResults
     .filter(item => item.url)
     .filter((item, index, array) =>
       array.findIndex(other => other.url === item.url) === index
@@ -969,35 +1118,86 @@ async function runProspectEngine(workspace, query) {
 
   if (!uniqueResults.length) {
     return {
-      text:
-        "REAL LEAD ENGINE 0.9.6\n" +
-        "Căutări executate: 3\n" +
-        "Rezultate web: 0\n" +
-        "Candidați extrași: 0\n" +
-        "Lead-uri noi salvate: 0\n\n" +
-        "Nu am obținut rezultate web. " +
-        searchErrors.join(" | "),
+      text: [
+        `REAL CUSTOMER ENGINE ${VERSION}`,
+        "Căutări de descoperire: 3",
+        "Rezultate web: 0",
+        "Candidați identificați: 0",
+        "Site-uri oficiale candidate: 0",
+        "Lead-uri salvate: 0",
+        "",
+        "Nu au fost obținute rezultate web.",
+        ...searchErrors
+      ].join("\n"),
       stats: {
         searches: 3,
         results: 0,
         extracted: 0,
+        verifiedSites: 0,
         saved: 0,
-        duplicates: 0
+        duplicates: 0,
+        rejected: 0
       }
     };
   }
 
-  const extraction = await extractProspects(query, uniqueResults);
+  const extraction = await extractDiscoveryCandidates(
+    query,
+    uniqueResults
+  );
 
+  let verifiedSites = 0;
   let saved = 0;
   let duplicates = 0;
-  const saveErrors = [];
+  let rejected = extraction.rejected.length;
+
+  const savedNames = [];
+  const rejectedNames = [];
+  const verificationErrors = [];
 
   for (const candidate of extraction.candidates) {
     try {
+      const verification = await verifyCandidateWebsite(candidate);
+
+      if (!verification.verified) {
+        rejected++;
+        rejectedNames.push(
+          `${candidate.companyName}: ${verification.reason}`
+        );
+        continue;
+      }
+
+      verifiedSites++;
+
+      const lead = {
+        companyName: candidate.companyName,
+        country: candidate.country,
+        website: verification.website,
+        sourceUrl: verification.sourceUrl,
+        sourceTitle: verification.sourceTitle,
+        sourceEvidence: verification.sourceEvidence,
+
+        discoverySourceUrl: candidate.discoverySource?.url || "",
+        discoverySourceTitle:
+          candidate.discoverySource?.title || "",
+
+        needDescription:
+          candidate.needHypothesis ||
+          "Posibilă oportunitate SEO/marketing. Nevoia nu este confirmată.",
+
+        serviceProposal:
+          "Audit SEO inițial, identificarea problemelor tehnice și " +
+          "propunerea unui plan de îmbunătățire a vizibilității online.",
+
+        verificationStatus: "OFFICIAL_SITE_CANDIDATE",
+        identityVerified: false,
+        contactVerified: false,
+        needConfirmed: false
+      };
+
       const result = await createLead(
         workspace,
-        candidate,
+        lead,
         "automatic"
       );
 
@@ -1005,28 +1205,26 @@ async function runProspectEngine(workspace, query) {
         duplicates++;
       } else {
         saved++;
+        savedNames.push(
+          `${result.companyName} | ${result.id}`
+        );
       }
     } catch (error) {
-      saveErrors.push(
+      verificationErrors.push(
         `${candidate.companyName}: ${error.message}`
       );
     }
   }
 
-  await saveActivity(workspace, "prospect_engine", {
+  await saveActivity(workspace, "real_customer_engine", {
     query,
-    results: uniqueResults.length,
+    discoveryResults: uniqueResults.length,
     extracted: extraction.candidates.length,
+    verifiedSites,
     saved,
     duplicates,
-    rejected: extraction.rejected.length
+    rejected
   });
-
-  const rejectionLines = extraction.rejected
-    .slice(0, 5)
-    .map(item =>
-      `- ${item.companyName || "Candidat"}: ${item.reason}`
-    );
 
   const sourceLines = uniqueResults
     .slice(0, 5)
@@ -1035,57 +1233,73 @@ async function runProspectEngine(workspace, query) {
     );
 
   const output = [
-    "REAL LEAD ENGINE 0.9.6",
-    `Căutări executate: 3`,
+    `REAL CUSTOMER ENGINE ${VERSION}`,
+    "",
+    `Căutări de descoperire: ${discoveryQueries.length}`,
     `Rezultate web: ${uniqueResults.length}`,
-    `Candidați extrași: ${extraction.candidates.length}`,
+    `Candidați identificați: ${extraction.candidates.length}`,
+    `Site-uri oficiale candidate: ${verifiedSites}`,
     `Lead-uri noi salvate: ${saved}`,
     `Duplicate: ${duplicates}`,
-    `Candidați respinși: ${extraction.rejected.length}`,
-    "",
-    "SURSE WEB:",
-    ...sourceLines,
-    "",
-    "VALIDARE:",
-    "Toți candidații salvați automat au calificarea UNVERIFIED.",
-    "O sursă web nu confirmă automat identitatea, datele de contact sau nevoia comercială."
+    `Candidați respinși: ${rejected}`,
+    ""
   ];
 
-  if (rejectionLines.length) {
-    output.push("", "MOTIVE DE RESPINGERE:", ...rejectionLines);
+  if (savedNames.length) {
+    output.push("LEAD-URI NOI SALVATE:", ...savedNames, "");
   }
 
-  if (saveErrors.length) {
+  if (rejectedNames.length) {
     output.push(
-      "",
-      "ERORI LA SALVARE:",
-      ...saveErrors.slice(0, 5)
+      "CANDIDAȚI RESPINȘI:",
+      ...rejectedNames.slice(0, 8),
+      ""
     );
   }
+
+  if (verificationErrors.length) {
+    output.push(
+      "ERORI DE VERIFICARE/SALVARE:",
+      ...verificationErrors.slice(0, 5),
+      ""
+    );
+  }
+
+  output.push(
+    "SURSE DE DESCOPERIRE:",
+    ...sourceLines,
+    "",
+    "REGULI DE CALIFICARE:",
+    "- Un site oficial candidat nu înseamnă identitate verificată definitiv.",
+    "- Nu sunt confirmate automat datele de contact.",
+    "- Nevoia de SEO rămâne ipoteză până la confirmare.",
+    "- Lead-urile automate rămân UNVERIFIED.",
+    "- Nu au fost contactate firme și nu au fost trimise mesaje."
+  );
 
   if (!extraction.candidates.length) {
     output.push(
       "",
-      "Nu au fost salvate firme noi. Verifică sursele de mai sus; " +
-      "motorul nu va transforma automat orice rezultat web într-un client."
+      "Nu au fost identificate firme suficient de clare în sursele găsite."
     );
   }
 
   return {
     text: output.join("\n"),
     stats: {
-      searches: 3,
+      searches: discoveryQueries.length,
       results: uniqueResults.length,
       extracted: extraction.candidates.length,
+      verifiedSites,
       saved,
       duplicates,
-      rejected: extraction.rejected.length
+      rejected
     }
   };
 }
 
 // ======================================================
-// 8. GOALS
+// 10. GOALS
 // ======================================================
 
 async function addGoal(workspace, text) {
@@ -1106,16 +1320,19 @@ async function listGoals(workspace) {
     .limit(30)
     .get();
 
-  if (snapshot.empty) return "Nu există obiective salvate.";
+  if (snapshot.empty) {
+    return "Nu există obiective salvate.";
+  }
 
   return snapshot.docs.map((doc, index) => {
     const data = doc.data();
+
     return `${index + 1}. ${data.text || "(fără text)"} – ${data.status || "activ"}`;
   }).join("\n");
 }
 
 // ======================================================
-// 9. POLICY
+// 11. POLICY
 // ======================================================
 
 async function getPolicy(workspace) {
@@ -1144,12 +1361,12 @@ async function policyText(workspace) {
     `Acceptare contracte: ${policy.autonomousContractAcceptance ? "DA" : "NU"}`,
     `Mandat legal necesar: ${policy.requiresLegalMandate ? "DA" : "NU"}`,
     "",
-    "Acțiunile financiare și asumarea de obligații sunt interzise."
+    "Plățile, transferurile și asumarea de datorii sunt interzise."
   ].join("\n");
 }
 
 // ======================================================
-// 10. DIAGNOSTIC
+// 12. DIAGNOSTIC
 // ======================================================
 
 async function runDiagnostic(workspace) {
@@ -1193,9 +1410,14 @@ async function runDiagnostic(workspace) {
   }
 
   try {
-    const results = await firecrawlSearch("official Firecrawl website");
+    const results = await firecrawlSearch(
+      "official Firecrawl website"
+    );
+
     result.firecrawlResults = results.length;
-    result.firecrawl = results.length ? "OK" : "FĂRĂ REZULTATE";
+    result.firecrawl = results.length
+      ? "OK"
+      : "FĂRĂ REZULTATE";
   } catch (error) {
     result.firecrawl = "EROARE";
     result.errors.push("Firecrawl: " + error.message);
@@ -1263,7 +1485,7 @@ function formatDiagnostic(result) {
 }
 
 // ======================================================
-// 11. SYSTEM PROMPT
+// 13. SYSTEM PROMPT
 // ======================================================
 
 async function buildSystemPrompt(workspace) {
@@ -1275,19 +1497,21 @@ async function buildSystemPrompt(workspace) {
   return [
     `Ești AGENT X ${VERSION}, agent AI pentru dezvoltarea unei afaceri.`,
     "Răspunde în limba utilizatorului; implicit română.",
-    "Obiectiv: dezvoltarea legală a unei afaceri, cu investiție inițială minimă.",
+    "Obiectiv: dezvoltarea legală a unei afaceri cu investiție inițială minimă.",
+    "Model comercial prioritar: servicii SEO și marketing digital pentru firme mici.",
     `Piață: ${policy.scope}.`,
-    `Limita maximă contractuală configurată: ${policy.maxContractValue} ${policy.currency}.`,
+    `Limita contractuală configurată: ${policy.maxContractValue} ${policy.currency}.`,
     "",
     "REGULI OBLIGATORII:",
     "- Nu inventa firme, persoane, site-uri, emailuri, telefoane sau rezultate.",
-    "- Nu declara o companie verificată dacă sursele nu confirmă acest lucru.",
-    "- Separă faptele confirmate de ipoteze și estimări.",
-    "- Nu afirma că ai trimis mesaje, ai sunat sau ai încheiat contracte.",
-    "- Pregătirea ofertelor și cercetarea nu înseamnă acceptarea unui contract.",
+    "- Separă faptele confirmate de ipoteze.",
+    "- Nu confunda agențiile care vând SEO cu firmele care ar putea cumpăra SEO.",
+    "- Nu declara o companie verificată fără dovezi.",
+    "- Nu declara o nevoie comercială confirmată fără dovezi.",
+    "- Nu afirma că ai contactat firme sau ai încheiat contracte.",
     "- Nu efectua plăți, transferuri, credite sau asumări de datorii.",
     "- Nu promite rezultate financiare garantate.",
-    "- Pentru informații actuale, folosește rezultatele web furnizate în conversație.",
+    "- Pentru informații actuale, folosește rezultatele web furnizate.",
     "",
     "POLITICA DE AUTONOMIE:",
     `Cercetare: ${policy.autonomousResearch}`,
@@ -1302,14 +1526,18 @@ async function buildSystemPrompt(workspace) {
 }
 
 // ======================================================
-// 12. COMMAND HANDLER
+// 14. COMMAND HANDLER
 // ======================================================
 
 async function handleCommand(workspace, message) {
   const text = message.trim();
 
-  if (/^diagnostic agent x$/i.test(text) || /^testare sistem$/i.test(text)) {
+  if (
+    /^diagnostic agent x$/i.test(text) ||
+    /^testare sistem$/i.test(text)
+  ) {
     const diagnostic = await runDiagnostic(workspace);
+
     return {
       handled: true,
       response: formatDiagnostic(diagnostic),
@@ -1405,7 +1633,9 @@ async function handleCommand(workspace, message) {
   }
 
   if (text.startsWith("/lead ")) {
-    const parts = text.slice(6).split("|").map(item => item.trim());
+    const parts = text.slice(6)
+      .split("|")
+      .map(item => item.trim());
 
     const result = await createLead(workspace, {
       companyName: parts[0],
@@ -1443,7 +1673,7 @@ async function handleCommand(workspace, message) {
       return {
         handled: true,
         response:
-          "Scrie criteriul de prospectare. Exemplu: /prospect firme mici care au nevoie de SEO | Germania"
+          "Scrie criteriul de prospectare. Exemplu: /prospect firme mici din Germania care ar putea avea nevoie de SEO local"
       };
     }
 
@@ -1460,7 +1690,7 @@ async function handleCommand(workspace, message) {
 }
 
 // ======================================================
-// 13. MAIN API HANDLER
+// 15. MAIN API HANDLER
 // ======================================================
 
 export default async function handler(req, res) {
@@ -1516,8 +1746,11 @@ export default async function handler(req, res) {
       });
     }
 
-    // Comenzi directe: CRM, prospectare, diagnostic, obiective.
-    const commandResult = await handleCommand(workspace, userText);
+    // Comenzi directe.
+    const commandResult = await handleCommand(
+      workspace,
+      userText
+    );
 
     if (commandResult.handled) {
       await saveActivity(workspace, "command", {
@@ -1528,16 +1761,12 @@ export default async function handler(req, res) {
         response: commandResult.response,
         agent: `AGENT X ${VERSION} GLOBAL`,
         version: VERSION,
-        ...(
-          commandResult.diagnostic
-            ? { diagnostic: commandResult.diagnostic }
-            : {}
-        ),
-        ...(
-          commandResult.prospectStats
-            ? { prospectStats: commandResult.prospectStats }
-            : {}
-        )
+        ...(commandResult.diagnostic
+          ? { diagnostic: commandResult.diagnostic }
+          : {}),
+        ...(commandResult.prospectStats
+          ? { prospectStats: commandResult.prospectStats }
+          : {})
       });
     }
 
@@ -1576,13 +1805,13 @@ export default async function handler(req, res) {
       }));
 
     const webContext = webResults.length
-      ? "\n\nREZULTATE WEB OBȚINUTE PRIN FIRECRAWL:\n" +
+      ? "\n\nREZULTATE WEB FIRECRAWL:\n" +
         webResults.map((item, index) =>
           `${index + 1}. ${item.title}\n` +
           `URL: ${item.url}\n` +
           `Descriere: ${item.description}`
         ).join("\n\n") +
-        "\n\nFolosește aceste surse. Nu inventa informații care nu apar în ele."
+        "\n\nFolosește aceste surse. Nu inventa informații."
       : webSearchError
         ? `\n\nCăutarea web a eșuat: ${webSearchError}. Nu pretinde că ai căutat cu succes.`
         : "";
@@ -1597,7 +1826,6 @@ export default async function handler(req, res) {
 
     const oldMemory = await getMemorySummary(workspace);
 
-    // Memoria se actualizează separat; eșecul ei nu blochează răspunsul.
     updateMemorySummary(
       workspace,
       oldMemory,
