@@ -1,12 +1,11 @@
-
 import admin from "firebase-admin";
 
 // ======================================================
-// AGENT X — BACKEND REPARAT
+// AGENT X — BACKEND STABILIZAT
 // Firebase + Groq + Firecrawl + Cloud Memory + Goals
 // ======================================================
 
-const VERSION = "1.0.0";
+const VERSION = "1.1.0";
 const MODEL = "openai/gpt-oss-120b";
 
 const MAX_USER_MESSAGE = 2500;
@@ -106,7 +105,7 @@ function compactMessages(messages, maxChars) {
 
 async function groqRequest(apiKey, messages, maxTokens = 3000) {
   const safeTokens = Math.min(
-    Math.max(Number(maxTokens) || 3000, 500),
+    Math.max(Number(maxTokens) || 3000, 1000),
     MAX_COMPLETION_TOKENS
   );
 
@@ -117,29 +116,48 @@ async function groqRequest(apiKey, messages, maxTokens = 3000) {
 
   console.log("AGENT X VERSION:", VERSION);
   console.log("GROQ MODEL:", MODEL);
-  console.log("GROQ INPUT CHARACTERS:",
+  console.log(
+    "GROQ INPUT CHARACTERS:",
     safeMessages.reduce((sum, m) => sum + m.content.length, 0)
   );
   console.log("GROQ COMPLETION LIMIT:", safeTokens);
 
   async function sendRequest(tokenLimit) {
-    const response = await fetch(
-      "https://api.groq.com/openai/v1/chat/completions",
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "Authorization": `Bearer ${apiKey}`
-        },
-        body: JSON.stringify({
-          model: MODEL,
-          messages: safeMessages,
-          max_completion_tokens: tokenLimit,
-          reasoning_effort: "low",
-          reasoning_format: "hidden"
-        })
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 55000);
+
+    let response;
+
+    try {
+      response = await fetch(
+        "https://api.groq.com/openai/v1/chat/completions",
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": `Bearer ${apiKey}`
+          },
+          body: JSON.stringify({
+            model: MODEL,
+            messages: safeMessages,
+            max_completion_tokens: tokenLimit,
+            reasoning_effort: "low",
+            include_reasoning: false,
+            temperature: 0.6,
+            stream: false
+          }),
+          signal: controller.signal
+        }
+      );
+    } catch (error) {
+      if (error.name === "AbortError") {
+        throw new Error("Groq nu a răspuns în timpul disponibil.");
       }
-    );
+
+      throw new Error("Conexiunea cu Groq a eșuat: " + error.message);
+    } finally {
+      clearTimeout(timeout);
+    }
 
     const raw = await response.text();
 
@@ -148,7 +166,7 @@ async function groqRequest(apiKey, messages, maxTokens = 3000) {
     try {
       data = JSON.parse(raw);
     } catch {
-      console.error("Groq invalid JSON:", raw.slice(0, 500));
+      console.error("GROQ INVALID JSON:", raw.slice(0, 500));
       throw new Error("Groq a returnat un răspuns invalid.");
     }
 
@@ -170,6 +188,14 @@ async function groqRequest(apiKey, messages, maxTokens = 3000) {
       ? content.trim()
       : "";
 
+    console.log(
+      "GROQ FINISH REASON:",
+      choice?.finish_reason || "unknown"
+    );
+
+    console.log("GROQ CONTENT LENGTH:", result.length);
+    console.log("GROQ USAGE:", data.usage || null);
+
     return {
       text: result,
       finishReason: choice?.finish_reason || "unknown",
@@ -179,11 +205,11 @@ async function groqRequest(apiKey, messages, maxTokens = 3000) {
 
   let result = await sendRequest(safeTokens);
 
-  // Recuperare dacă modelul a consumat limita cu raționamentul.
-  if (!result.text) {
-    console.warn(
-      "Groq returned empty content. Retrying with a larger token budget."
-    );
+  // Reîncercare numai dacă modelul nu a produs text
+  // și a atins limita de tokenuri.
+
+  if (!result.text && result.finishReason === "length") {
+    console.warn("GROQ OUTPUT LIMIT REACHED. RETRYING.");
 
     result = await sendRequest(
       Math.min(safeTokens + 2000, MAX_COMPLETION_TOKENS)
@@ -240,9 +266,12 @@ async function firecrawlSearch(query, limit = 3) {
   }
 
   if (!response.ok || data.success === false) {
-    throw new Error(
+    const error = new Error(
       data.error || `Firecrawl HTTP ${response.status}`
     );
+
+    error.status = response.status;
+    throw error;
   }
 
   const results = Array.isArray(data.data)
@@ -600,7 +629,81 @@ function buildConversation(messages) {
 }
 
 // ======================================================
-// 8. SERVER PRINCIPAL
+// 8. MEMORIE SELECTIVĂ
+// ======================================================
+
+function shouldUpdateMemory(message) {
+  return /ține minte|tine minte|memorează|memoreaza|reține|retine|nu uita|de acum înainte|de acum inainte|pe viitor|am decis|am hotărât|am hotarat|obiectivul meu|proiectul meu|prefer să|prefer sa|vreau să construim|vreau sa construim|schimbăm obiectivul|schimbam obiectivul/i.test(message);
+}
+
+async function updateCloudMemory(
+  workspaceRef,
+  oldMemory,
+  conversation,
+  reply
+) {
+  const recentForMemory = conversation
+    .slice(-2)
+    .map(message =>
+      `${message.role}: ${message.content.slice(-600)}`
+    )
+    .join("\n");
+
+  const memoryPrompt = `
+Actualizează memoria persistentă AGENT X.
+
+Păstrează informațiile importante pe termen lung:
+obiective, proiecte, decizii confirmate și preferințe.
+
+REGULI:
+- Nu inventa informații.
+- Nu transforma presupunerile în fapte.
+- Nu elimina proiecte importante din memoria veche.
+- Elimină informațiile temporare și redundante.
+- Dacă nu există informații noi, păstrează memoria veche.
+- Maximum 1200 de caractere.
+- Returnează numai memoria actualizată.
+
+MEMORIE ANTERIOARĂ:
+${oldMemory || "Niciuna."}
+
+CONVERSAȚIE RECENTĂ:
+${recentForMemory}
+
+RĂSPUNS AGENT X:
+${reply.slice(0, 700)}
+`;
+
+  const memoryResult = await groqRequest(
+    process.env.GROQ_API_KEY,
+    [{
+      role: "user",
+      content: memoryPrompt.slice(0, 5000)
+    }],
+    1200
+  );
+
+  const newMemory = memoryResult.text.trim();
+
+  if (
+    !newMemory ||
+    newMemory.length < 20 ||
+    newMemory.length > 1200
+  ) {
+    return false;
+  }
+
+  await workspaceRef.set({
+    memorySummary: newMemory,
+    memoryUpdatedAt:
+      admin.firestore.FieldValue.serverTimestamp()
+  }, { merge: true });
+
+  return true;
+}
+
+// ======================================================
+// 9. SERVER PRINCIPAL
 // ======================================================
 
 export default async function handler(req, res) {
@@ -781,8 +884,21 @@ MISIUNE:
 Dezvoltarea unei afaceri legale, etice și profitabile,
 fără investiție inițială dacă este posibil.
 
-Obiectiv financiar pe termen lung: 1.000.000 EUR.
-Gândește global și analizează oportunități internaționale.
+PRIMUL OBIECTIV FINANCIAR:
+Obținerea primului profit de 100 lei, apoi atingerea
+unui profit cumulat de 1.000 lei.
+
+Construiește o afacere legală, cu investiție zero
+sau foarte redusă.
+
+Nu considera obiectivul atins până când profitul
+nu este efectiv realizat și verificat.
+
+După validarea primului prag, construiește următoarea
+etapă de dezvoltare.
+
+PIAȚĂ:
+Globală. Analizează oportunități internaționale.
 
 STRATEGIE:
 - Caută oportunități cu investiție zero sau redusă.
@@ -888,73 +1004,32 @@ Conținut: ${item.markdown}
     console.log("WEB STATUS:", webSearchStatus);
     console.log("WEB RESULTS:", webSources.length);
 
-    // ACTUALIZARE MEMORIE
-    // Dacă actualizarea memoriei eșuează, răspunsul principal rămâne valid.
+    // ACTUALIZARE MEMORIE SELECTIVĂ
+    // Nu mai consumăm o a doua cerere AI la fiecare mesaj.
 
     let memorySaved = false;
+    let memoryUpdateStatus = "not_needed";
 
-    try {
-      const recentForMemory = conversation
-        .slice(-2)
-        .map(message =>
-          `${message.role}: ${message.content.slice(-600)}`
-        )
-        .join("\n");
+    if (shouldUpdateMemory(lastMessage)) {
+      try {
+        memorySaved = await updateCloudMemory(
+          workspaceRef,
+          oldMemory,
+          conversation,
+          reply
+        );
 
-      const memoryPrompt = `
-Actualizează memoria persistentă AGENT X.
+        memoryUpdateStatus = memorySaved
+          ? "saved"
+          : "no_valid_update";
+      } catch (memoryError) {
+        console.error(
+          "Memory update error:",
+          memoryError.message
+        );
 
-Păstrează informațiile importante pe termen lung:
-obiective, proiecte, decizii confirmate și preferințe.
-
-REGULI:
-- Nu inventa informații.
-- Nu transforma presupunerile în fapte.
-- Nu șterge obiective sau proiecte importante din memoria veche.
-- Elimină doar informațiile temporare și redundante.
-- Dacă discuția nu aduce informații noi, păstrează memoria veche.
-- Maximum 1200 de caractere.
-- Returnează numai memoria actualizată.
-
-MEMORIE ANTERIOARĂ:
-${oldMemory || "Niciuna."}
-
-CONVERSAȚIE RECENTĂ:
-${recentForMemory}
-
-RĂSPUNS AGENT X:
-${reply.slice(0, 700)}
-`;
-
-      const memoryResult = await groqRequest(
-        apiKey,
-        [{
-          role: "user",
-          content: memoryPrompt.slice(0, 5000)
-        }],
-        1200
-      );
-
-      const newMemory = memoryResult.text.trim();
-
-      if (
-        newMemory &&
-        newMemory.length >= 20 &&
-        newMemory.length <= 1200
-      ) {
-        await workspaceRef.set({
-          memorySummary: newMemory,
-          memoryUpdatedAt:
-            admin.firestore.FieldValue.serverTimestamp()
-        }, { merge: true });
-
-        memorySaved = true;
+        memoryUpdateStatus = "failed";
       }
-    } catch (memoryError) {
-      console.error(
-        "Memory update error:",
-        memoryError.message
-      );
     }
 
     // JURNAL ACTIVITATE
@@ -964,6 +1039,7 @@ ${reply.slice(0, 700)}
       userMessage: lastMessage.slice(0, 1000),
       assistantReply: reply.slice(0, 1500),
       memorySaved,
+      memoryUpdateStatus,
       goalsCount: activeGoals.length,
       finishReason: replyResult.finishReason,
       webSearchStatus,
@@ -984,6 +1060,7 @@ ${reply.slice(0, 700)}
 
       memoryLoaded: Boolean(oldMemory),
       memorySaved,
+      memoryUpdateStatus,
 
       goalsLoaded: activeGoals.length,
       activityLogged,
@@ -1012,16 +1089,24 @@ ${reply.slice(0, 700)}
       });
     }
 
-    if (error.status === 429 || error.status === 413) {
-      return res.status(error.status).json({
-        error: "Limita Groq a fost atinsă. Încearcă din nou peste un minut.",
+    if (error.status === 429) {
+      return res.status(429).json({
+        error: "Limita Groq a fost atinsă. Încearcă din nou mai târziu.",
+        details: error.message
+      });
+    }
+
+    if (error.status === 413) {
+      return res.status(413).json({
+        error: "Cererea este prea mare pentru procesare.",
         details: error.message
       });
     }
 
     return res.status(500).json({
       error: "Eroare la serviciile Agent X.",
-      details: error.message || "Eroare necunoscută."
+      details: error.message || "Eroare necunoscută.",
+      version: VERSION
     });
   }
 }
