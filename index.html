@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="ro">
 <head>
@@ -150,6 +151,31 @@ th{color:var(--muted)}
 hr{border:0;border-top:1px solid var(--line);margin:15px 0}
 footer{text-align:center;color:var(--muted);font-size:12px;padding:25px}
 .hidden{display:none!important}
+.voice-panel{
+  background:#101e32;
+  border:1px solid #315078;
+  border-radius:12px;
+  padding:15px;
+  margin:12px 0;
+}
+.voice-panel h3{margin:0 0 8px}
+.voice-panel input[type="range"]{
+  padding:0;
+  accent-color:var(--blue);
+}
+.voice-buttons{
+  display:flex;
+  gap:8px;
+  flex-wrap:wrap;
+  margin:12px 0;
+}
+.voice-buttons button{flex:1}
+.voice-note{
+  font-size:12px;
+  line-height:1.5;
+  color:var(--muted);
+  margin-top:10px;
+}
 @media(max-width:600px){
   header{align-items:flex-start}
   .container{padding:10px}
@@ -270,6 +296,42 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:25px}
       <button onclick="quickMessage('/leads')">Lead-uri</button>
       <button onclick="quickMessage('/goals')">Obiective</button>
       <button onclick="quickMessage('/policy')">Politici</button>
+    </div>
+
+    <!-- VOICE COMMENTATOR -->
+    <div class="voice-panel">
+      <h3>🎙️ AGENT X – VOICE COMMENTATOR</h3>
+      <p class="muted">Comentator vocal în limba română · COD Mobile</p>
+
+      <div class="voice-buttons">
+        <button class="green" onclick="startAgentVoice()">▶ PORNEȘTE VOCEA</button>
+        <button class="red" onclick="stopAgentVoice()">■ OPREȘTE VOCEA</button>
+        <button class="secondary" onclick="testAgentVoice()">🔊 TEST VOCE</button>
+      </div>
+
+      <label>Voce disponibilă</label>
+      <select id="voiceSelect">
+        <option value="">Se caută vocile disponibile...</option>
+      </select>
+
+      <label>Volum</label>
+      <input id="voiceVolume" type="range" min="0" max="1" step="0.1" value="1">
+
+      <label>Viteza vorbirii</label>
+      <input id="voiceSpeed" type="range" min="0.7" max="1.5" step="0.1" value="1">
+
+      <div id="voiceStatus" class="status">Voce oprită.</div>
+
+      <div class="voice-buttons">
+        <button class="secondary" onclick="quickMessage('Intră în modul COD MOBILE. Ești un comentator nebun de fotbal, foarte energic și amuzant. Generează un comentariu scurt și spontan pentru o partidă de Call of Duty Mobile. Nu pretinde că vezi jocul.')">
+          ⚽ COMENTARIU COD MOBILE
+        </button>
+      </div>
+
+      <div class="voice-note">
+        Agent X citește cu voce răspunsurile AI. Comentariul COD Mobile este generat la cerere.
+        Pentru reacții automate la ce se întâmplă în joc este necesar un sistem separat de captură și analiză a jocului.
+      </div>
     </div>
 
     <div id="chatBox" class="chatbox"></div>
@@ -526,6 +588,172 @@ function saveLocal(){
 }
 
 // ================================================
+// AGENT X VOICE ENGINE
+// ================================================
+let agentVoiceEnabled = false;
+let selectedRomanianVoice = null;
+let availableRomanianVoices = [];
+
+function loadRomanianVoices(){
+  if(!("speechSynthesis" in window)){
+    setStatus("voiceStatus","Browserul nu suportă sinteza vocală.","error");
+    return;
+  }
+
+  const voices=window.speechSynthesis.getVoices();
+  const select=el("voiceSelect");
+
+  if(!select)return;
+
+  const previousValue=select.value;
+
+  availableRomanianVoices=voices.filter(voice=>
+    voice.lang && voice.lang.toLowerCase().startsWith("ro")
+  );
+
+  select.innerHTML="";
+
+  if(availableRomanianVoices.length===0){
+    const option=document.createElement("option");
+    option.value="";
+    option.textContent="Nu a fost găsită o voce românească";
+    select.appendChild(option);
+    selectedRomanianVoice=null;
+
+    setStatus(
+      "voiceStatus",
+      "Nu am găsit o voce românească în browser. Verifică motorul Google TTS și vocile instalate.",
+      "error"
+    );
+    return;
+  }
+
+  availableRomanianVoices.forEach((voice,index)=>{
+    const option=document.createElement("option");
+    option.value=String(index);
+    option.textContent=voice.name+" ("+voice.lang+")";
+    select.appendChild(option);
+  });
+
+  const previousIndex=Number(previousValue);
+
+  if(
+    previousValue!=="" &&
+    availableRomanianVoices[previousIndex]
+  ){
+    select.value=previousValue;
+    selectedRomanianVoice=availableRomanianVoices[previousIndex];
+  }else{
+    selectedRomanianVoice=availableRomanianVoices[0];
+    select.value="0";
+  }
+
+  setStatus(
+    "voiceStatus",
+    "Voce românească disponibilă: "+selectedRomanianVoice.name,
+    "ok"
+  );
+}
+
+function startAgentVoice(){
+  if(!("speechSynthesis" in window)){
+    setStatus("voiceStatus","Acest browser nu suportă vocea.","error");
+    return;
+  }
+
+  agentVoiceEnabled=true;
+  loadRomanianVoices();
+
+  if(!selectedRomanianVoice){
+    setStatus(
+      "voiceStatus",
+      "Vocea este activată, dar nu există încă o voce românească disponibilă.",
+      "error"
+    );
+    return;
+  }
+
+  setStatus(
+    "voiceStatus",
+    "Comentator vocal pornit. Răspunsurile Agent X vor fi citite.",
+    "ok"
+  );
+
+  speakAgentAnswer(
+    "Salut! Sunt Agent X. Comentatorul vocal este pornit. Hai să facem spectacol!"
+  );
+}
+
+function stopAgentVoice(){
+  agentVoiceEnabled=false;
+
+  if("speechSynthesis" in window){
+    window.speechSynthesis.cancel();
+  }
+
+  setStatus("voiceStatus","Comentator vocal oprit.");
+}
+
+function testAgentVoice(){
+  if(!agentVoiceEnabled){
+    startAgentVoice();
+    return;
+  }
+
+  speakAgentAnswer(
+    "Test vocal Agent X. Un adversar apare pe hartă! Atenție, urmează acțiunea!"
+  );
+}
+
+function speakAgentAnswer(text){
+  if(!agentVoiceEnabled || !text)return;
+  if(!("speechSynthesis" in window))return;
+
+  const cleanText=String(text)
+    .replace(/https?:\/\/\S+/g,"")
+    .replace(/[*#_`]/g,"")
+    .replace(/\n{2,}/g,". ")
+    .trim();
+
+  if(!cleanText)return;
+
+  window.speechSynthesis.cancel();
+
+  const utterance=new SpeechSynthesisUtterance(cleanText);
+
+  utterance.lang="ro-RO";
+  utterance.rate=Number(el("voiceSpeed")?.value||1);
+  utterance.volume=Number(el("voiceVolume")?.value||1);
+  utterance.pitch=1.05;
+
+  if(selectedRomanianVoice){
+    utterance.voice=selectedRomanianVoice;
+  }
+
+  utterance.onstart=function(){
+    setStatus("voiceStatus","Agent X vorbește...","ok");
+  };
+
+  utterance.onend=function(){
+    if(agentVoiceEnabled){
+      setStatus("voiceStatus","Voce activă. Aștept următorul răspuns.","ok");
+    }
+  };
+
+  utterance.onerror=function(event){
+    if(agentVoiceEnabled){
+      setStatus("voiceStatus","Eroare vocală: "+event.error,"error");
+    }
+  };
+
+  window.speechSynthesis.speak(utterance);
+}
+
+if("speechSynthesis" in window){
+  window.speechSynthesis.onvoiceschanged=loadRomanianVoices;
+}
+
+// ================================================
 // AUTHENTICATION
 // ================================================
 try{
@@ -548,13 +776,17 @@ try{
 
       await loadCloud();
       renderAll();
+      loadRomanianVoices();
+
       setStatus("cloudStatus","Conectat la Firebase","ok");
       setStatus("aiStatus","Backend disponibil pentru testare");
+
       el("systemInfo").textContent=
         "Utilizator autentificat: "+user.email+
         "\nFirebase project: "+firebaseConfig.projectId+
         "\nBackend: /api/chat"+
         "\nKraken: /api/kraken"+
+        "\nVoce: Web Speech API"+
         "\nFrontend: 1.0";
 
     }else{
@@ -610,6 +842,7 @@ async function resetPassword(){
 
 async function logout(){
   if(!auth)return;
+  stopAgentVoice();
   await syncCloud();
   await auth.signOut();
 }
@@ -795,6 +1028,9 @@ async function sendMessage(){
       role:"assistant",
       content:String(answer)
     });
+
+    // CITIRE AUTOMATĂ A RĂSPUNSULUI CU VOCE
+    speakAgentAnswer(answer);
 
     setStatus("chatStatus",
       "Răspuns primit · Backend "+(data.version||"disponibil"),
@@ -1181,6 +1417,7 @@ chatMessages=appData.chat.filter(message=>
 ).slice(-60);
 
 renderAll();
+loadRomanianVoices();
 </script>
 
 </body>
